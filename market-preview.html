@@ -3,30 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js; style-src 'self'; frame-src https://s.tradingview.com https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>市場ウォッチ | SIN Market Analyzer</title>
+<title>現物指数・金利 | SIN Market Analyzer</title>
 <link rel="stylesheet" href="flows.css">
-<link rel="stylesheet" href="market-preview.css?v=4">
-<script defer src="market-preview.js?v=4"></script>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="market-preview.css?v=5">
+<link rel="stylesheet" href="theme.css?v=2">
 <script src="theme.js"></script>
 </head>
 <body>
 <header class="site-header">
-<div class="site-shell site-head"><a class="site-brand" href="./"><span class="site-mark" aria-hidden="true">∥</span>SIN Market Analyzer</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="ライトモード" aria-pressed="false">ダーク</button></div>
-<nav class="site-shell site-nav" aria-label="メインナビゲーション"><a href="index.html">トップ</a><a href="market-preview.html" aria-current="page">市場</a><a href="index.html#weekly">週報</a><a href="daily.html">日次</a><a href="csv.html">CSV分析</a></nav>
+<div class="site-shell site-bar">
+<div class="site-head"><a class="site-brand" href="./"><span class="site-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="site-wordmark"><strong>SIN</strong> Market Analyzer</span></a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="ライトモード" aria-pressed="false">ダーク</button></div>
+<nav class="site-nav" aria-label="メインナビゲーション"><a href="index.html">トップ</a><a href="market-preview.html" aria-current="page">市場</a><a href="index.html#weekly">週報</a><a href="daily.html">日次</a><a href="csv.html">CSV分析</a></nav>
+</div>
 </header>
 <main class="wrap">
-<div class="market-intro"><h1>市場ウォッチ</h1><p>日本株を起点に、為替と海外市場を一覧。</p></div>
+<div class="market-intro"><h1>現物指数・金利</h1><p>現物の指数値と国債利回りは、各提供元で確認できます。</p></div>
 <div class="market-grid">
-<section class="market-panel live-panel" aria-labelledby="live-title">
-<header><h2 id="live-title">為替・株価指数CFD</h2><span class="quote-badge live">リアルタイム</span></header>
-<p>ドル円はOANDA、指数CFDはFOREX.comの参考値です。</p>
-<div id="live-widget"></div>
-<p class="quote-time">一覧に配信時刻は表示されません。銘柄名からTradingViewの詳細を確認できます。</p>
-<noscript><p><a href="https://www.tradingview.com/markets/">TradingViewで相場を見る</a></p></noscript>
-</section>
 <section class="market-panel cash-panel" aria-labelledby="cash-title">
 <header><h2 id="cash-title">現物指数</h2><span class="quote-badge">提供元で確認</span></header>
 <ul class="market-rows">
@@ -47,7 +41,7 @@
 </div>
 <details class="market-notes">
 <summary>データの鮮度と利用条件</summary>
-<p>市場ウォッチを開くとTradingViewの埋め込みを読み込みます。休場中は直近値が表示されます。現物指数の遅延時間はTradingView本体の無料データの案内に基づきます。日次の為替参考値は<a href="daily.html#fx-panel">ECB公表値</a>をご覧ください。</p>
+<p><a href="index.html#live-title">ドル円・指数CFDの一覧</a>では、休場中は直近値が表示されます。現物指数の遅延時間はTradingView本体の無料データの案内に基づきます。日次の為替参考値は<a href="daily.html#fx-panel">ECB公表値</a>をご覧ください。</p>
 <p><a href="https://jp.tradingview.com/data-coverage/">データ範囲</a> · <a href="https://www.tradingview.com/policies/">利用条件</a></p>
 </details>
 </main>

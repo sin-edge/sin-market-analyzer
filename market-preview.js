@@ -28,6 +28,7 @@ function renderQuotes() {
   loader.async = true;
   loader.textContent = JSON.stringify({
     colorTheme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+    isTransparent: true,
     locale: 'ja',
     width: '100%',
     // Leave room below the last quote for TradingView’s branding.

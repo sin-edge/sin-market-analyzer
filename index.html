@@ -7,30 +7,30 @@
 <meta name="referrer" content="no-referrer">
 <title>市場ウォッチ・投資フロー週報 | SIN Market Analyzer</title>
 <link rel="stylesheet" href="flows.css">
-<link rel="stylesheet" href="market-preview.css?v=4">
-<script defer src="market-preview.js?v=4"></script>
+<link rel="stylesheet" href="market-preview.css?v=5">
+<script defer src="market-preview.js?v=5"></script>
 <script defer src="flows.js"></script>
 <script defer src="dashboard.js"></script>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=2">
 <script src="theme.js"></script>
 </head>
 <body>
 <header class="site-header">
-<div class="site-shell site-head"><a class="site-brand" href="./"><span class="site-mark" aria-hidden="true">∥</span>SIN Market Analyzer</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="ライトモード" aria-pressed="false">ダーク</button></div>
-<nav class="site-shell site-nav" aria-label="メインナビゲーション"><a href="index.html" aria-current="page">トップ</a><a href="market-preview.html">市場</a><a href="index.html#weekly">週報</a><a href="daily.html">日次</a><a href="csv.html">CSV分析</a></nav>
+<div class="site-shell site-bar">
+<div class="site-head"><a class="site-brand" href="./"><span class="site-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="site-wordmark"><strong>SIN</strong> Market Analyzer</span></a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="ライトモード" aria-pressed="false">ダーク</button></div>
+<nav class="site-nav" aria-label="メインナビゲーション"><a href="index.html" aria-current="page">トップ</a><a href="market-preview.html">市場</a><a href="index.html#weekly">週報</a><a href="daily.html">日次</a><a href="csv.html">CSV分析</a></nav>
+</div>
 </header>
 <main class="wrap">
   <section class="home-market" aria-labelledby="market-home-title">
-    <div class="market-intro"><h1 id="market-home-title">市場ウォッチ</h1><p>ドル円と日米の株価指数CFD</p></div>
-    <div class="market-grid"><section class="market-panel live-panel" aria-labelledby="live-title">
+    <div class="market-intro"><h1 id="market-home-title">市場ウォッチ</h1><a href="market-preview.html" class="market-entry">現物指数・金利 <span aria-hidden="true">→</span></a></div>
+      <section class="market-panel live-panel" aria-labelledby="live-title">
 <header><h2 id="live-title">為替・株価指数CFD</h2><span class="quote-badge live">リアルタイム</span></header>
 <p>ドル円はOANDA、指数CFDはFOREX.comの参考値です。</p>
 <div id="live-widget"></div>
 <p class="quote-time">一覧に配信時刻は表示されません。銘柄名からTradingViewの詳細を確認できます。</p>
 <noscript><p><a href="https://www.tradingview.com/markets/">TradingViewで相場を見る</a></p></noscript>
-</section>
-</div>
-    <a class="market-entry" href="market-preview.html">現物指数・金利も見る <span aria-hidden="true">→</span></a>
+    </section>
   </section>
   <section class="intro" id="weekly"><p class="eyebrow">財務省・週次統計</p><h2>日本株・投資フロー週報</h2><p class="lede">海外投資家の買い越し・売り越しを週ごとに比較</p></section>
   <noscript><p>週報を表示するにはJavaScriptを有効にしてください。</p></noscript>
