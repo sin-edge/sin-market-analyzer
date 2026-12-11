@@ -51,7 +51,7 @@
   <section id="sources" class="panel mapping" hidden aria-labelledby="sources-title">
     <div class="panel-heading"><h2 id="sources-title">ランキングCSVの比較</h2><button id="clear" class="secondary compact" type="button">すべて消去</button></div>
     <div class="controls"><label>表示する観測<select id="observation"></select></label></div>
-    <p class="note">同じ日・時刻は統合し、同じ市場・銘柄コードの重複は先に取り込んだ行を採用します。市場が不明な行は市場不明の範囲で比較します。時刻未設定のCSVは同日の未設定グループにまとまります。</p>
+    <p class="note">対象日と観測時刻が一致するCSVを統合します。どちらかが不明なCSVは個別に扱います。同じ市場・銘柄コードの重複は先に取り込んだ行を使い、ティック回数が欠けていれば後の行から補います。値が食い違う場合は比較欄に表示します。</p>
     <details id="source-details"><summary>観測別集計とファイル別内訳</summary><div id="source-list"></div></details>
   </section>
   <div class="context"><div><span id="source-tag" class="tag">未読み込み</span><span id="coverage"></span></div><span id="session-date">対象日 —</span><a id="jump-to-stocks" class="secondary compact" href="#stocks" hidden>銘柄一覧へ</a></div>

@@ -24,7 +24,7 @@ An offline browser tool for analyzing Japanese equities from CSV files on macOS.
 
 ### Tick-count rankings
 
-Tick count is mapped automatically and can be sorted or used to filter outliers. The analyzer compares it with turnover, volume and turnover-to-market-cap using Spearman rank correlations. Sector turnover shares and outliers are based on the imported sample. An unknown observation time stays unspecified; enter a verified time in JST if available. A single snapshot cannot establish normal trading activity or the start of a trend.
+Tick count is mapped automatically and can be sorted or used to filter outliers. The analyzer compares it with turnover, volume and turnover-to-market-cap using Spearman rank correlations. Sector turnover shares and outliers are based on the imported sample. An unknown observation time stays unspecified; enter a verified time in JST if available. A top-N label requires contiguous source ranks starting at 1 and descending metric values. A single snapshot cannot establish normal trading activity or the start of a trend.
 
 ## Use
 
@@ -56,8 +56,8 @@ A native SBI turnover ranking export confirmed UTF-8 encoding, three adjacent éŠ
 
 ## Multiple rankings and import diagnostics
 
-- Files with identical dates and observation times are combined. Files from the same date with no time share their own group. Undated files remain separate.
-- For a duplicate security code at the same venue and observation, the first confirmed file supplies the entire row. The comparison panel shows unique additions, duplicates and differing rows. The same code can appear in separate observations.
+- Files with matching dates and observation times are combined. A missing date or time keeps the file separate.
+- For a duplicate security code at the same venue and observation, the first confirmed file supplies the row, with a missing tick count filled from a later duplicate in the same observation. The comparison panel shows unique additions, duplicates and differing rows. The same code can appear in separate observations.
 - Import diagnostics identify the file, CSV row, security code, column and raw value for missing and invalid numeric cells. Diagnostic counts include source rows before deduplication.
 - Amounts are displayed in hundreds of millions of yen, and sector shares are displayed as percentages, both with two decimals. Rounding is applied to the display.
 

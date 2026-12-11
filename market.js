@@ -156,6 +156,7 @@ const Market = (() => {
     for (const field of ['value', 'cap']) {
       if (map[field] >= 0 && !options[field]) throw Error('売買代金と時価総額の単位を確認してください。');
     }
+    const rankColumn = source.headers.findIndex(header => key(header) === '順位');
     const rows = [];
     const seen = new Set();
     const issues = [];
@@ -173,7 +174,8 @@ const Market = (() => {
       if (seen.has(id)) throw Error(`同じ市場に重複データがあります（${options.history ? date : code}）。市場・対象期間を揃えてください。`);
       seen.add(id);
       const sector = get('sector');
-      const entry = {code, date, name: get('name') || combined?.[2] || code,
+      const rank = scaledInteger(row[rankColumn],1);
+      const entry = {code, date, rank, name: get('name') || combined?.[2] || code,
         market: get('market'), sector: blank(sector) ? '業種不明' : sector};
       for (const field of ['value', 'cap', 'change', 'volume', 'ticks', 'close', 'open', 'high', 'low']) {
         const amount = ['value','cap','volume','ticks'].includes(field)
@@ -205,14 +207,14 @@ const Market = (() => {
     for (const [index, file] of files.entries()) {
       const date = file.rows[0].date;
       const time = file.time || '';
-      const id = date ? `${date}T${time}` : `undated-${index}`;
+      const id = date && time ? `${date}T${time}` : `unconfirmed-${index}`;
       if (!groups.has(id)) groups.set(id, {id, date, time, files:[], issues:[], skipped:0});
       const group = groups.get(id);
       group.files.push(file);
       group.skipped += file.skipped;
       group.issues.push(...file.issues.map(issue => ({...issue, file: file.name})));
     }
-    const compareFields = ['name','market','sector','value','change','volume','ticks','cap'];
+    const compareFields = ['name','market','sector','value','change','volume','cap'];
     return [...groups.values()].map(group => {
       const unique = new Map(), sourceStats = [], conflicts = new Set();
       let duplicates = 0;
@@ -226,7 +228,11 @@ const Market = (() => {
             added++;
           } else {
             duplicates++;
-            if (compareFields.some(field => first[field] !== row[field])) conflicts.add([row.market,row.code].filter(Boolean).join(' '));
+            const hasDifferentTicks = first.ticks != null && row.ticks != null && first.ticks !== row.ticks;
+            if (hasDifferentTicks || compareFields.some(field => first[field] !== row[field])) {
+              conflicts.add([row.market,row.code].filter(Boolean).join(' '));
+            }
+            if (first.ticks == null && row.ticks != null) unique.set(id, {...first,ticks:row.ticks});
           }
         }
         sourceStats.push({name:file.name, count:file.rows.length, added, duplicates:file.rows.length - added});
@@ -242,13 +248,14 @@ const Market = (() => {
   }
 
   function rankingType(name, rows) {
+    if (!rows.length || !rows.every((row, i) => row.rank === i + 1)) return null;
     const filename = key(name);
     if (filename.includes('ランキング') && filename.includes('ティック回数') &&
-        rows.length && rows.every((row, i) => row.ticks != null && (!i || rows[i-1].ticks >= row.ticks))) {
+        rows.every((row, i) => row.ticks != null && (!i || rows[i-1].ticks >= row.ticks))) {
       return 'ticks';
     }
     if (filename.includes('ランキング') && filename.includes('売買代金上位') &&
-        rows.length && rows.every((row, i) => row.value != null && (!i || rows[i-1].value >= row.value))) {
+        rows.every((row, i) => row.value != null && (!i || rows[i-1].value >= row.value))) {
       return 'value';
     }
     return null;

@@ -159,7 +159,7 @@ $('import-form').addEventListener('submit', event => {
       history, code:$('history-code').value, date:$('snapshot-date').value,
       value:+form.get('value-unit'), cap:+form.get('cap-unit')
     });
-    staged.push({...result, bytes:source.bytes, name:source.fileName, time:$('snapshot-time').value, history, ranking:history ? null : Market.rankingType(source.fileName,result.rows),
+    staged.push({...result, bytes:source.bytes, name:source.fileName, time:$('snapshot-time').value, history, ranking:history || result.skipped ? null : Market.rankingType(source.fileName,result.rows),
       shareable:!history && !source.sbi && $('share-permission').checked});
     pending.shift();
     if (pending.length) {
@@ -173,7 +173,7 @@ $('import-form').addEventListener('submit', event => {
       notice(`CSVから ${num(result.rows.length)} 期を取り込みました。`);
     } else {
       committed = [...committed, ...staged];
-      selectObservation();
+      selectObservation(undefined,committed.at(-1));
       notice(`ランキングCSVを ${num(staged.length)} 件追加しました。`);
     }
     staged = [];
@@ -185,12 +185,15 @@ $('import-form').addEventListener('submit', event => {
 
 let observationGroups = [];
 const observationLabel = group => `${group.date || '日付未指定'} ${group.time ? group.time + ' JST' : '時刻未設定'}`;
-function selectObservation(preferred) {
+function selectObservation(preferred, importedFile) {
   observationGroups = Market.observations(committed);
   const select = $('observation');
-  select.replaceChildren(...observationGroups.map(group =>
-    option(`${observationLabel(group)}｜${group.rows.length} 市場別行`, group.id)));
-  if (observationGroups.some(group => group.id === preferred)) select.value = preferred;
+  select.replaceChildren(...observationGroups.map(group => {
+    const identification = group.date && group.time ? '' : `｜${group.files[0].name}`;
+    return option(`${observationLabel(group)}｜${group.rows.length} 市場別行${identification}`,group.id);
+  }));
+  const desired = preferred ?? observationGroups.find(group => group.files.includes(importedFile))?.id;
+  if (desired) select.value = desired;
   const group = observationGroups.find(item => item.id === select.value);
   setDataset(group);
 }

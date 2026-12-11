@@ -29,7 +29,7 @@ test('observations distinguish exchange and PTS, and deduplicate within a venue'
   const csv = '銘柄コード,市場,売買代金(円)\n1234,東P,11\n1234,PTS,25';
   const source = Market.inspect(csv);
   const imported = Market.importRows(source,source.map,{date:'2026-12-11',value:1});
-  const groups = Market.observations([{...imported,name:'a'},{...imported,name:'b'}]);
+  const groups = Market.observations([{...imported,name:'a',time:'14:30'},{...imported,name:'b',time:'14:30'}]);
   assert.equal(groups[0].rows.length,2);
   assert.equal(groups[0].duplicates,2);
   assert.equal(Market.analyze(groups[0].rows,null).total,36);
@@ -72,9 +72,9 @@ test('last verified selection rejects an older release or revision', () => {
 });
 
 test('tick rankings map units, detect an outlier and compare paired ranks with ties', () => {
-  const input = Market.inspect('コード,ティック回数(回),売買代金(千円),出来高,時価総額(億円)\n1111,100,20,1,5\n2222,6,5,2,5\n3333,5,4,2,5\n4444,4,3,3,5\n5555,3,2,3,5\n6666,2,1,4,5\n7777,--,1,4,5');
+  const input = Market.inspect('順位,コード,ティック回数(回),売買代金(千円),出来高,時価総額(億円)\n1,1111,100,20,1,5\n2,2222,6,5,2,5\n3,3333,5,4,2,5\n4,4444,4,3,3,5\n5,5555,3,2,3,5\n6,6666,2,1,4,5\n7,7777,--,1,4,5');
   const result = Market.importRows(input,input.map,{value:1000,cap:1e8});
-  assert.equal(input.map.ticks,1);
+  assert.equal(input.map.ticks,2);
   assert.equal(result.rows[0].ticks,100);
   assert.equal(result.issues[0].field,'ticks');
   assert.equal(Market.rankingType('ランキング_ティック回数20261211.csv',result.rows.slice(0,6)),'ticks');
@@ -86,4 +86,54 @@ test('tick rankings map units, detect an outlier and compare paired ranks with t
   assert.equal(stats.comparisons[0].correlation,1);
   assert.ok(stats.comparisons[1].correlation < -.9);
   assert.equal(stats.comparisons[2].correlation,1);
+});
+
+test('matching observations fill missing ticks in either import order and flag conflicting values', () => {
+  const ingest = (csv,name) => {
+    const source = Market.inspect(csv);
+    return {...Market.importRows(source,source.map,{date:'2026-12-11',value:1}),name,time:'14:30'};
+  };
+  const without = ingest('銘柄コード,市場,売買代金(円)\n1234,東P,100','first.csv');
+  const withTicks = ingest('銘柄コード,市場,売買代金(円),ティック回数\n1234,東P,100,25','second.csv');
+  for (const files of [[without,withTicks],[withTicks,without]]) {
+    const [group] = Market.observations(files);
+    assert.equal(group.rows[0].ticks,25);
+    assert.equal(group.duplicates,1);
+    assert.deepEqual(group.conflicts,[]);
+    assert.equal(Market.analyze(group.rows,null).total,100);
+    assert.equal(Market.analyze(group.rows,null).tickCount,1);
+  }
+  assert.equal(without.rows[0].ticks,null);
+  const differing = ingest('銘柄コード,市場,売買代金(円),ティック回数\n1234,東P,100,26','third.csv');
+  const [group] = Market.observations([without,withTicks,differing]);
+  assert.equal(group.rows[0].ticks,25);
+  assert.deepEqual(group.conflicts,['東P 1234']);
+});
+
+test('same-day unconfirmed observations stay separate from each other and scheduled rows', () => {
+  const source = Market.inspect('銘柄コード,市場,ティック回数\n1234,東P,25');
+  const result = Market.importRows(source,source.map,{date:'2026-12-11'});
+  const groups = Market.observations([
+    {...result,name:'a.csv'}, {...result,name:'b.csv'}, {...result,name:'c.csv',time:'14:30'}
+  ]);
+  assert.equal(groups.length,3);
+  assert.ok(groups.every(group=>group.files.length===1 && group.duplicates===0));
+  assert.equal(new Set(groups.map(group=>group.id)).size,3);
+});
+
+test('both top ranking labels require actual contiguous source ranks starting at one', () => {
+  const ingest = (ranks,header) => {
+    const source = Market.inspect(`順位,銘柄コード,${header}\n`+
+      ranks.map((rank,i)=>`${rank},${1000+i},${50-i}`).join('\n'));
+    return Market.importRows(source,source.map,{value:1}).rows;
+  };
+  for (const [field,header,filename] of [
+    ['ticks','ティック回数','ランキング_ティック回数20261211.csv'],
+    ['value','売買代金(円)','ランキング_売買代金上位20261211.csv']
+  ]) {
+    assert.equal(Market.rankingType(filename,ingest([1,2,3],header)),field);
+    for (const ranks of [[3,4,5],[1,3,4],[1,1,2],['','','']]) {
+      assert.equal(Market.rankingType(filename,ingest(ranks,header)),null);
+    }
+  }
 });
