@@ -9,13 +9,14 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="market.js"></script>
 <script defer src="app.js"></script>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
 </head>
 <body>
-<header class="top"><div class="shell top-inner">
-  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>SIN<span class="brand-sub">Market Analyzer</span></div>
-  <nav aria-label="画面内の移動"><a href="#guide">使い方</a><a href="#stocks">銘柄</a><a href="#share">投稿</a></nav>
-  <a class="local" href="index.html">投資フロー週報へ</a>
-</div></header>
+<header class="site-header">
+<div class="site-shell site-head"><a class="site-brand" href="./"><span class="site-mark" aria-hidden="true">∥</span>SIN Market Analyzer</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="ライトモード" aria-pressed="false">ダーク</button></div>
+<nav class="site-shell site-nav" aria-label="メインナビゲーション"><a href="index.html">トップ</a><a href="market-preview.html">市場</a><a href="index.html#weekly">週報</a><a href="daily.html">日次</a><a href="csv.html" aria-current="page">CSV分析</a></nav>
+</header>
 <main class="shell">
   <section id="overview" class="intro">
     <div><p class="eyebrow">JAPAN EQUITIES</p><h1>日本株市場分析</h1><p class="subtitle">売買代金の集中先と、地合いに逆らう銘柄を見つける。</p></div>

@@ -10,7 +10,7 @@ ASSETS = (
     "index.html", "csv.html", "flows.css", "style.css", "flows.js", "dashboard.js",
     "app.js", "market.js", "csv-worker.js", "data/weekly-flows.json",
     "daily.html", "daily.js", "data/daily-market.json",
-    "market-preview.html", "market-preview.css", "market-preview.js",
+    "market-preview.html", "market-preview.css", "market-preview.js", "theme.css", "theme.js",
 )
 SENSITIVE = re.compile(
     r"github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|"

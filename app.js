@@ -430,6 +430,13 @@ function renderTable(rows, stats, history) {
 }
 
 function renderChart(rows, groups, history, context, privateUse) {
+  const theme = getComputedStyle(document.documentElement);
+  const color = token => theme.getPropertyValue(token).trim();
+  const ink = color('--ink');
+  const muted = color('--muted');
+  const surface = color('--surface-alt');
+  const accent = color('--accent');
+  const grid = color('--line');
   const canvas = $('chart');
   const displayed = groups.slice(0,6);
   const height = history || !displayed.length ? 450 : 170 + displayed.length * 47;
@@ -457,14 +464,14 @@ function renderChart(rows, groups, history, context, privateUse) {
       hasMore = true;
     }
     const text = chars.join('') + (hasMore ? '…' : '');
-    label(text, x, y, 20, '#dbe7f8', 600);
+    label(text, x, y, 20, ink, 600);
   }
-  ctx.fillStyle = '#0e192a';
+  ctx.fillStyle = surface;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#61e4bd';
+  ctx.fillStyle = accent;
   ctx.fillRect(34, 28, 4, 52);
-  label(title, 51, 53, 28, '#edf4fc', 700);
-  label(context || 'SIN Market Analyzer', 51, 77, 16, '#acbad0', 500, 900);
+  label(title, 51, 53, 28, ink, 700);
+  label(context || 'SIN Market Analyzer', 51, 77, 16, muted, 500, 900);
   const bottom = 378;
   const points = rows.filter(row => row.close !== null);
   const hasChart = history ? points.length > 0 : groups.length > 0;
@@ -473,7 +480,7 @@ function renderChart(rows, groups, history, context, privateUse) {
     title + '。' + groups.slice(0,6).map(g => `${g.name} ${yen(g.value)}`).join('、') : title);
   if (!hasChart) {
     ctx.textAlign = 'center';
-    label(dataset ? 'グラフに必要な値がありません' : 'CSVを読み込んで可視化', w/2, 241, 24, '#a3b2c8', 650, 880);
+    label(dataset ? 'グラフに必要な値がありません' : 'CSVを読み込んで可視化', w/2, 241, 24, muted, 650, 880);
     ctx.textAlign = 'left';
   } else if (history) {
     let min = Infinity, max = -Infinity;
@@ -483,11 +490,11 @@ function renderChart(rows, groups, history, context, privateUse) {
     const y = close => flat ? 247 : bottom - 18 - (close - min) / (max - min) * 224;
     const ticks = flat ? [min] : [max, min + (max - min) / 2, min];
     for (const tick of ticks) {
-      ctx.fillStyle = '#283a52';
+      ctx.fillStyle = grid;
       ctx.fillRect(153, y(tick), 789, 1);
-      rightLabel(num(tick) + '円', 137, y(tick) + 5, 16, '#c2d1e4', 500, 97);
+      rightLabel(num(tick) + '円', 137, y(tick) + 5, 16, muted, 500, 97);
     }
-    ctx.strokeStyle = '#61e4bd';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 3;
     ctx.beginPath();
     let connected = false;
@@ -502,32 +509,29 @@ function renderChart(rows, groups, history, context, privateUse) {
       if (row.close === null || (rows[i-1]?.close != null || rows[i+1]?.close != null)) return;
       ctx.beginPath();
       ctx.arc(x(i), y(row.close), 4, 0, Math.PI*2);
-      ctx.fillStyle = '#61e4bd';
+      ctx.fillStyle = accent;
       ctx.fill();
     });
-    label(rows[0].date, 156, 400, 16, '#c2d1e4');
-    if (rows.length > 1) rightLabel(rows.at(-1).date, 934, 400, 16, '#c2d1e4', 500, 180);
+    label(rows[0].date, 156, 400, 16, muted);
+    if (rows.length > 1) rightLabel(rows.at(-1).date, 934, 400, 16, muted, 500, 180);
   } else {
-    label('業種別  /  上位 ' + displayed.length, 44, 115, 15, '#c2d1e4', 700);
-    rightLabel('売買代金', 836, 115, 15, '#c2d1e4', 700, 145);
-    rightLabel('構成比', 953, 115, 15, '#c2d1e4', 700, 105);
-    const gradient = ctx.createLinearGradient(266,0,650,0);
-    gradient.addColorStop(0, '#228c81');
-    gradient.addColorStop(1, '#61e4bd');
+    label('業種別  /  上位 ' + displayed.length, 44, 115, 15, muted, 700);
+    rightLabel('売買代金', 836, 115, 15, muted, 700, 145);
+    rightLabel('構成比', 953, 115, 15, muted, 700, 105);
     displayed.forEach((group, i) => {
       const y = 132 + i * 47;
       const width = groups[0].value ? (group.share ?? 0) * 3.84 : 0;
       sectorLabel(group.name, 44, y+23);
-      ctx.fillStyle = '#24354b';
+      ctx.fillStyle = grid;
       ctx.fillRect(266, y+7, 384, 20);
-      ctx.fillStyle = gradient;
+      ctx.fillStyle = accent;
       ctx.fillRect(266, y+7, width, 20);
-      rightLabel(yen(group.value), 836, y+23, 18, '#edf4fc', 650, 171);
-      rightLabel(pct(group.share), 953, y+23, 18, '#edf4fc', 650, 108);
+      rightLabel(yen(group.value), 836, y+23, 18, ink, 650, 171);
+      rightLabel(pct(group.share), 953, y+23, 18, ink, 650, 108);
     });
   }
-  label('SIN MARKET ANALYZER  /  取込データ集計', 44, h-15, 13, '#a3b2c8', 700);
-  if (privateUse) rightLabel('個人利用向け  /  公開・再配布不可', 953, h-15, 14, '#f5cd86', 700, 395);
+  label('SIN MARKET ANALYZER  /  取込データ集計', 44, h-15, 13, muted, 700);
+  if (privateUse) rightLabel('個人利用向け  /  公開・再配布不可', 953, h-15, 14, color('--warning'), 700, 395);
 
 }
 
@@ -549,6 +553,8 @@ function renderSectorChart(groups, history) {
     chart.append(row);
   }
 }
+
+document.addEventListener('sin-theme-change', render);
 
 $('mobile-sort').addEventListener('change', event => {sort = event.target.value; page = 0; renderRows();});
 $('mobile-direction').addEventListener('click', () => {direction *= -1; page = 0; renderRows();});
