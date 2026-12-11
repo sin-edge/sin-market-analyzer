@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js; style-src 'self'; frame-src https://s.tradingview.com https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>市場ウォッチ | SIN Market Analyzer</title>
+<link rel="stylesheet" href="flows.css">
+<link rel="stylesheet" href="market-preview.css">
+<script defer src="market-preview.js"></script>
+</head>
+<body>
+<header class="mast"><div class="wrap mast-inner"><a href="./" class="brand"><span class="brand-mark" aria-hidden="true">∥</span><span>SIN <small>Market Analyzer</small></span></a><a class="csv-link" href="csv.html">CSV分析</a></div></header>
+<main class="wrap">
+<section class="intro">
+<p class="eyebrow">レビュー用試作</p>
+<h1>市場ウォッチ</h1>
+<p class="lede">日本株、米国株、ドル円、日米の10年国債利回りを確認</p>
+</section>
+<nav class="market-nav" aria-label="市場を選ぶ"><a href="#japan">日本株</a><a href="#us">米国株</a><a href="#fx">為替</a><a href="#rates">金利</a></nav>
+<p class="market-note">「表示」を押すとTradingViewに接続します。遅延時間を確認できない銘柄は「鮮度未確認」と表示します。休場中は直近の値が表示されます。</p>
+<div id="market-sections"></div>
+<details class="panel">
+<summary>データの鮮度と出典</summary>
+<p>リアルタイムは提供元の随時更新、遅延は一定時間後の配信、日次は営業日単位の公表です。米国の現物指数はTradingView本体の無料データでS&amp;P 500が10分遅延、NASDAQ-100が15分遅延と案内されています。埋め込みの参考CFDはFOREX.comの別系列です。</p>
+<p class="source-links"><a href="https://jp.tradingview.com/data-coverage/">TradingView本体のデータ範囲</a><a href="https://www.tradingview.com/widget-docs/markets/worldwide/">埋め込み対応市場</a><a href="https://www.tradingview.com/policies/">利用条件</a></p>
+</details>
+<noscript><p>ウィジェットの表示にはJavaScriptが必要です。<a href="https://www.tradingview.com/markets/">TradingViewで市場を確認</a></p></noscript>
+</main>
+<footer class="wrap footer"><a href="./">投資フロー週報</a><a href="daily.html">日次マーケット</a><a href="csv.html">端末内CSV分析</a></footer>
+</body>
+</html>
