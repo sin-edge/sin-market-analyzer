@@ -8,10 +8,11 @@
 
 承認時の初回確認では、Pages環境の書き込み条件、`main` へのワークフローのデータ更新権限、認証側のワークフロー更新権限を確認します。GitHubの予定実行には遅延があり、公開リポジトリの無活動が60日続くと停止する場合があります。設定変更や障害時は手動実行を使います。[GitHub Actionsの予定実行](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) · [標準ランナーの料金](https://docs.github.com/en/actions/concepts/billing-and-usage)
 
-公開アーティファクトは `scripts/package_pages.py` が許可する静的ファイル10点だけです。リポジトリのREADME、テスト、運用コード、作業用CSVはサイトのアーティファクトに含めません。通常の更新では次のコマンドをローカルでも実行できます。
+公開アーティファクトは `scripts/package_pages.py` が許可する静的ファイル13点だけです。リポジトリのREADME、テスト、運用コード、作業用CSVはサイトのアーティファクトに含めません。通常の更新では次のコマンドをローカルでも実行できます。
 
 ```sh
 python3 -B scripts/update_flows.py --auto
+python3 -B scripts/update_daily.py
 node --test tests/core.test.js
 python3 -B tests/test_build_flows.py
 python3 -B scripts/package_pages.py /tmp/sin-pages-review

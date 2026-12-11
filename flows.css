@@ -34,3 +34,4 @@
  .legend{gap:3px 8px;margin:4px 0;font-size:.71rem}
  .chart-dates{margin:4px 0}
 }
+.mast-links{display:flex;gap:5px;flex-shrink:0}.mast-links .csv-link{padding-inline:6px}@media(max-width:360px){.mast-inner:has(.mast-links) .brand small{display:none}}.metrics h3{font-size:.84rem;color:var(--muted);margin:0 0 3px}

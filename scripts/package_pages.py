@@ -9,6 +9,7 @@ from shutil import copyfile
 ASSETS = (
     "index.html", "csv.html", "flows.css", "style.css", "flows.js", "dashboard.js",
     "app.js", "market.js", "csv-worker.js", "data/weekly-flows.json",
+    "daily.html", "daily.js", "data/daily-market.json",
 )
 SENSITIVE = re.compile(
     r"github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|"
@@ -39,6 +40,9 @@ def package(root, output):
     snapshot = json.loads(public["data/weekly-flows.json"].read_text())
     if snapshot.get("sourceId") != "mof-its-weekly-inward-equity":
         raise ValueError("Unapproved snapshot source")
+    daily = json.loads(public["data/daily-market.json"].read_text())
+    if daily.get("schema") != 1 or not all(daily.get(name, {}).get("rows") for name in ("ecb", "treasury")):
+        raise ValueError("Invalid or incomplete daily snapshot")
     output.mkdir()
     for name, src in public.items():
         destination = output / name

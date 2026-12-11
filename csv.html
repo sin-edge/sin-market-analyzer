@@ -19,13 +19,12 @@
 <main class="shell">
   <section id="overview" class="intro">
     <div><p class="eyebrow">JAPAN EQUITIES</p><h1>日本株市場分析</h1><p class="subtitle">売買代金の集中先と、地合いに逆らう銘柄を見つける。</p></div>
-    <div class="actions"><button type="button" id="demo" class="secondary">架空デモを表示</button><label class="primary" for="file"><span aria-hidden="true">↑</span> CSVを読み込む</label><input id="file" type="file" multiple accept=".csv,text/csv" class="file-input"></div>
+    <div class="actions"><label class="primary" for="file"><span aria-hidden="true">↑</span> CSVを読み込む</label><input id="file" type="file" multiple accept=".csv,text/csv" class="file-input"></div>
   </section>
   <noscript><p class="message">CSVを分析するにはブラウザのJavaScriptを有効にしてください。</p></noscript>
   <details id="guide" class="panel guide">
     <summary>はじめての方へ · 使い方</summary>
     <ol>
-      <li>CSVが手元にない場合は「架空デモを表示」で画面を試せます。</li>
       <li>「CSVを読み込む」から手元のファイルを選びます。検出した列・金額の単位・対象日を確認し、必要に応じて観測時刻（日本時間）を入力します。複数ファイルは1件ずつ設定します。</li>
       <li>「分析を表示」を選ぶと、CSVに含まれる銘柄の売買代金、業種別構成比、異常値を確認できます。逆行高を見るには、同じ市場・観測時刻の指数騰落率を入力します。</li>
       <li>時系列CSVは、HYPER SBI 2のチャートから「時系列」→「照会」→「CSVエクスポート」で取得し、1銘柄分ずつ取り込みます。</li>
@@ -101,7 +100,7 @@
   <section id="share" class="panel share">
     <div class="panel-heading"><div><p class="eyebrow">SHARE</p><h2>X投稿用テキスト</h2></div><button id="copy" type="button" class="secondary" disabled>コピー</button></div>
     <textarea id="post" rows="4" readonly placeholder="CSVを分析すると投稿用テキストが表示されます。" aria-label="X投稿用テキスト"></textarea>
-    <p id="share-note" class="note">投稿文は架空デモと公開権限を確認したデータで利用できます。</p>
+    <p id="share-note" class="note">投稿文は公開権限を確認したデータで利用できます。</p>
     <p id="copy-status" class="note" role="status"></p>
   </section>
   <section class="panel guide policy" id="data-policy">

@@ -203,25 +203,6 @@ $('clear').addEventListener('click', () => {
   notice('取り込んだランキングCSVをすべて消去しました。');
 });
 
-$('demo').addEventListener('click', () => {
-  loadId++;
-  const csv = [
-    '銘柄コード,銘柄名,業種,売買代金(億円),前日比(%),出来高,時価総額(億円)',
-    'D001,架空サンプルA,電気機器,180,2.8,2800000,1700',
-    'D002,架空サンプルB,銀行業,85,-0.5,1600000,2100',
-    'D003,架空サンプルC,情報・通信業,69,1.1,1400000,1150',
-    'D004,架空サンプルD,電気機器,66,-1.2,1200000,1000',
-    'D005,架空サンプルE,卸売業,45,-0.8,920000,900',
-    'D006,架空サンプルF,機械,38,-2.1,890000,850',
-    'D007,架空サンプルG,情報・通信業,33,0.2,690000,1100',
-    'D008,架空サンプルH,小売業,31,0,620000,680'
-  ].join('\n');
-  const mock = Market.inspect(csv);
-  $('mapping').hidden = true;
-  setDataset({...Market.importRows(mock, mock.map, {value:1e8, cap:1e8}), history:false, demo:true});
-  notice('架空デモを表示中です。分析・グラフ・投稿文にはデモであることを明示します。');
-});
-
 function setDataset(next) {
   dataset = next;
   cachedStats = Market.analyze(next?.rows || [], null);
@@ -230,7 +211,7 @@ function setDataset(next) {
   direction = -1;
   $('search').value = '';
   $('filter').value = 'all';
-  $('benchmark').value = next?.demo ? '-0.8' : '';
+  $('benchmark').value = '';
   $('benchmark').disabled = !!next?.history;
   $('filter').querySelector('[value=contrarians]').disabled = !!next?.history;
   $('copy-status').textContent = '';
@@ -283,7 +264,6 @@ function renderDiagnostics() {
 function render() {
   const rows = dataset?.rows || [];
   const history = dataset?.history;
-  const demo = dataset?.demo;
   const benchmark = history ? null : Market.number($('benchmark').value);
   cachedStats ??= Market.analyze(rows, null);
   const stats = {...cachedStats, contrarians:Market.againstMarket(rows,benchmark)};
@@ -292,9 +272,8 @@ function render() {
   const latest = rows.at(-1)?.date;
   const date = history ? `${rows[0].date} ～ ${latest}` : latest;
   const time = dataset?.time;
-  const context = history ? date : dataset && !demo ? observationLabel({date, time}) : date || '対象日未指定';
-  const scope = demo ? '架空デモ' : history ? '時系列CSV' : '取り込みCSV';
-  $('source-tag').classList.toggle('demo', !!demo);
+  const context = history ? date : dataset ? observationLabel({date, time}) : date || '対象日未指定';
+  const scope = history ? '時系列CSV' : '取り込みCSV';
   $('source-tag').textContent = dataset ? scope : '未読み込み';
   $('coverage').textContent = dataset && !history ? `読み込んだCSV内の集計｜${dataset.files?.length || 1} ファイル` : '';
   $('session-date').textContent = dataset ? context : '対象日 —';
@@ -333,19 +312,18 @@ function render() {
       sectorRows.append(tr);
     }
   }
-  const shareable = demo || dataset?.files?.every(file => file.shareable);
+  const shareable = dataset?.files?.every(file => file.shareable);
   renderChart(rows, stats.groups, history, dataset ?
-    `${demo ? '架空デモ / ' : ''}${context}${history ? '' : ` / 取込CSV内 ${count}銘柄`}` : '', dataset && !shareable);
+    `${context}${history ? '' : ` / 取込CSV内 ${count}銘柄`}` : '', dataset && !shareable);
   renderSectorChart(stats.groups, history);
   renderSources();
   renderDiagnostics();
   renderTable(rows, stats, history);
   const post = $('post');
   $('share-note').textContent = dataset && !shareable ?
-    'この取り込みは手元での分析用です。X投稿文は、架空デモと公開権限を確認した市場一覧CSVで利用できます。' :
+    'この取り込みは手元での分析用です。X投稿文は、公開権限を確認した市場一覧CSVで利用できます。' :
     'コピー前に投稿文をご確認ください。アプリからXに送信されることはありません。';
   post.value = shareable ? [
-    demo ? '【架空デモ｜実際の市場データではありません】' : null,
     history ? `【${rows[0].code} 時系列】` : '【日本株｜売買動向】',
     context,
     history ? `対象：${rows.length}期` : `対象：取込CSV内 ${count}銘柄`,
@@ -561,7 +539,7 @@ $('filter').addEventListener('change', () => {page = 0; renderRows();});
 $('prev').addEventListener('click', () => {page--; renderRows();});
 $('next').addEventListener('click', () => {page++; renderRows();});
 $('png').addEventListener('click', () => {
-  const name = dataset.demo ? 'sin-market-demo.png' : 'sin-market-chart.png';
+  const name = 'sin-market-chart.png';
   $('chart').toBlob(blob => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);

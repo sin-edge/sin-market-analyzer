@@ -14,6 +14,10 @@ CSV imports are limited to 12 files, 12 MB and 50,000 rows combined, with a 25,0
 
 [Official data update and recovery runbook (Japanese)](UPDATE.md)
 
+## Daily market
+
+`daily.html` shows ECB FX references and US Treasury yields. See [sources and usage conditions](DATA-SOURCES.md) (Japanese).
+
 ## CSV analysis tool
 
 An offline browser tool for analyzing Japanese equities from CSV files on macOS. It uses no accounts, paid services, or external APIs. Imported data stays in the tab's memory and is cleared on reload.
@@ -23,8 +27,7 @@ An offline browser tool for analyzing Japanese equities from CSV files on macOS.
 1. Open `index.html` in Safari or Chrome.
 2. Choose **CSVを読み込む** (Import CSV) and select one or more ranking CSVs. Confirm the mapping, monetary units and observation date, and optionally enter the observation time in JST. A single valid date in the filename is prefilled.
 3. To find stocks rising against the market, enter the percent change of an index for the same market and session. Enter `-0.8` for a 0.8% decline.
-4. Search, sort, or filter the table. Use **PNG保存** to export the chart, or **コピー** to copy a draft based on fictional or publishable data.
-5. **架空デモを表示** opens a fictional example. Its dashboard, PNG, and draft post identify it as fictional.
+4. Search, sort, or filter the table. Use **PNG保存** to export the chart, or **コピー** to copy a draft based on publishable data.
 
 ## Input formats
 
@@ -66,7 +69,7 @@ A native SBI turnover ranking export confirmed UTF-8 encoding, three adjacent �
 
 ## Data use and sharing
 
-Article 6 of the HYPER SBI 2 rules restricts providing information to third parties and processing or reusing it for that purpose. Recognized SBI ranking exports and historical data are treated as private-use inputs. PNGs remain available for personal analysis with a private-use label. X drafts are available for the fictional demo and other snapshots once you confirm rights to publish both the source data and its derived results.
+Article 6 of the HYPER SBI 2 rules restricts providing information to third parties and processing or reusing it for that purpose. Recognized SBI ranking exports and historical data are treated as private-use inputs. PNGs remain available for personal analysis with a private-use label. X drafts are available for snapshots once you confirm rights to publish both the source data and its derived results.
 
 - [SBI HYPER SBI 2 terms (Japanese)](https://search.sbisec.co.jp/v2/popwin/info/account/pop6040_het2_riyou.html)
 - [Japan Exchange Group website terms](https://www.jpx.co.jp/term-of-use/)
@@ -75,4 +78,4 @@ Article 6 of the HYPER SBI 2 rules restricts providing information to third part
 
 The existing site URL opens the weekly dashboard. The network-isolated CSV analyzer remains available at `csv.html`, and legacy links such as `#stocks`, `#guide`, and `#share` redirect to the corresponding CSV sections. After release approval, GitHub Actions will check the official weekly release calendar daily, retry late data, and retain the last verified snapshot if validation fails. The [update and recovery runbook](UPDATE.md) documents activation and manual recovery.
 
-The Pages artifact includes only the ten allowlisted static files. Keep raw CSV files, personal information, credentials, and private investment strategies out of the repository. CSV imports are processed in the browser.
+The Pages artifact includes only the thirteen allowlisted static files. Keep raw CSV files, personal information, credentials, and private investment strategies out of the repository. CSV imports are processed in the browser.

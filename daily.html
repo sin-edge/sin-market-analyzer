@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>日次マーケット | SIN Market Analyzer</title>
+<link rel="stylesheet" href="flows.css">
+<script defer src="daily.js"></script>
+</head>
+<body>
+<header class="mast"><div class="wrap mast-inner"><a href="./" class="brand"><span class="brand-mark" aria-hidden="true">∥</span><span>SIN <small>Market Analyzer</small></span></a><a class="csv-link" href="csv.html">CSV分析</a></div></header>
+<main class="wrap">
+<section class="intro"><p class="eyebrow">公式データ・日次</p><h1>日次マーケット</h1><p class="lede">為替と米国債利回りを公表値で比較</p></section>
+<p id="daily-status" class="notice" role="status">公表データを読み込み中</p>
+<section class="panel" id="fx-panel" aria-labelledby="fx-title" hidden>
+<h2 id="fx-title">為替の参考値</h2>
+<p class="asof" id="fx-date"></p>
+<div class="metrics" id="fx-metrics"></div>
+<p>ドル円は同日公表の「1ユーロあたりの円 ÷ 1ユーロあたりのドル」。前回比も本サイトが計算しています。ECBの参考値は通常、欧州の営業日16:00頃（中央ヨーロッパ時間）に公表されます。</p>
+<details><summary>直近20回の公表値</summary><div class="table-scroll"><table><thead><tr><th scope="col">観測日</th><th scope="col">ドル円</th><th scope="col">ユーロ円</th><th scope="col">ユーロドル</th></tr></thead><tbody id="fx-table"></tbody></table></div></details>
+<p class="source-links"><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">出典：欧州中央銀行（ECB）</a><a href="https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html">利用条件</a></p>
+</section>
+<section class="panel" id="rates-panel" aria-labelledby="rates-title" hidden>
+<h2 id="rates-title">米国債のパー利回り</h2><p class="asof" id="rates-date"></p>
+<div class="metrics" id="rates-metrics"></div>
+<p>米財務省が固定年限ごとに算出する参考利回りです。2年と10年の差は本サイトが計算しています。通常は米国の取引日18:00頃まで（米東部時間）に公表されます。</p>
+<details><summary>直近20回の公表値</summary><div class="table-scroll"><table><thead><tr><th scope="col">観測日</th><th scope="col">2年</th><th scope="col">10年</th><th scope="col">10年−2年</th></tr></thead><tbody id="rates-table"></tbody></table></div></details>
+<p class="source-links"><a href="https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/">出典：米国財務省</a><a href="https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology">算出方法・公表時刻</a></p>
+</section>
+<section class="panel"><h2>公式データへのリンク</h2>
+<p>主要株価指数、業種別騰落率、株式売買代金・出来高、適時開示は、提供元のページで確認できます。</p>
+<p class="source-links"><a href="https://indexes.nikkei.co.jp/nkave/">日経指数</a><a href="https://www.jpx.co.jp/markets/indices/realvalues/">JPX指数</a><a href="https://www.jpx.co.jp/markets/statistics-equities/">JPX株式統計</a><a href="https://www.jpx.co.jp/equities/listing/disclosure/tdnet/">TDnet</a><a href="https://www.spglobal.com/spdji/en/indices/equity/sp-500/">S&amp;P 500</a><a href="https://www.nasdaq.com/market-activity/index/comp">Nasdaq Composite</a></p>
+</section>
+</main><footer class="wrap footer"><a href="./">投資フロー週報</a><a href="csv.html">端末内CSV分析</a></footer>
+</body></html>
