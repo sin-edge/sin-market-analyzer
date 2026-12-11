@@ -28,7 +28,9 @@ function selectWeek(index) {
 
 function renderChart() {
   visible=Flows.windowFor(snapshot.rows,weeks);
-  const extent=Math.max(1,...visible.map(row=>Math.abs(row.net ?? 0)));
+  const extent=Flows.axisLimit(visible);
+  $('axis-max').textContent=signed.format(extent);
+  $('axis-min').textContent=signed.format(-extent);
   const chart=$('chart'), select=$('week'), table=$('table');
   chart.replaceChildren(); select.replaceChildren(); table.replaceChildren();
   for (const [index,row] of visible.entries()) {

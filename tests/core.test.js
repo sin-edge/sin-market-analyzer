@@ -45,3 +45,9 @@ test('numeric parser preserves integer yen and rejects unsafe values', () => {
   assert.equal(Market.analyze(unsafe,null).total,null);
   assert.equal(Market.analyze(unsafe,null).overflow,true);
 });
+
+test('symmetric chart ticks cover observed values and distinguish missing from zero', () => {
+  assert.equal(Flows.axisLimit([{net:1234},{net:-2608},{net:null}]),5000);
+  assert.equal(Flows.axisLimit([{net:1000},{net:-2000}]),2000);
+  assert.equal(Flows.axisLimit([{net:null},{net:0}]),1);
+});

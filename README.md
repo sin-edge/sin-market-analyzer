@@ -14,6 +14,7 @@
 python3 scripts/build_flows.py /tmp/official-week.csv --output data/weekly-flows.json \
   --published-at 2026-12-10T08:50:00+09:00 --next-publication-at 2026-12-17T08:50:00+09:00
 node --test tests/core.test.js
+python3 -B tests/test_build_flows.py
 ```
 
 CSVは合計12ファイル、12 MB、50,000行までです。1ファイルの上限は25,000行です。重複は同じ観測日時・市場・銘柄コードで判定します。安全な整数範囲を超える円換算値は不正数値の診断に表示し、集計上限を超える場合は金額を表示しません。

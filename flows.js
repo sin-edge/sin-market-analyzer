@@ -47,6 +47,12 @@ const Flows = (() => {
     });
   }
 
+  function axisLimit(rows) {
+    const maximum = Math.max(1,...rows.map(row=>Math.abs(row.net ?? 0)));
+    const magnitude = 10 ** Math.floor(Math.log10(maximum));
+    return [1,2,5,10].find(step=>step*magnitude>=maximum)*magnitude;
+  }
+
   function median(values) {
     const ordered = [...values].sort((a,b) => a-b);
     const middle = Math.floor(ordered.length/2);
@@ -72,6 +78,6 @@ const Flows = (() => {
     const elapsed = now-Date.parse(snapshot.nextPublicationAt);
     return elapsed<0 ? 'waiting' : elapsed<24*60*60*1000 ? 'pending' : 'stale';
   }
-  return {validate,windowFor,summary,freshness};
+  return {validate,windowFor,axisLimit,summary,freshness};
 })();
 if (typeof module !== 'undefined') module.exports=Flows;

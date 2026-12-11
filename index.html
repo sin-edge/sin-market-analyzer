@@ -27,8 +27,11 @@
       <div class="panel-head"><div><p class="eyebrow">時系列</p><h2 id="history-title">取得超・処分超の推移</h2></div>
         <fieldset class="period-buttons"><legend>比較期間</legend><button type="button" data-weeks="13" aria-pressed="true">13週</button><button type="button" data-weeks="26" aria-pressed="false">26週</button><button type="button" data-weeks="52" aria-pressed="false">52週</button></fieldset>
       </div>
-      <div class="legend"><span class="legend-up">＋ 取得超</span><span class="legend-down">− 処分超</span><span>単位：億円</span></div>
-      <div id="chart" class="chart" aria-hidden="true"></div>
+      <div class="legend"><span class="legend-up">＋ 取得超</span><span class="legend-down">− 処分超</span><span>単位：億円</span><span>破線：公表値なし</span></div>
+      <div class="chart-frame" aria-hidden="true">
+        <div class="chart-axis"><span id="axis-max"></span><span>0</span><span id="axis-min"></span></div>
+        <div id="chart" class="chart"></div>
+      </div>
       <div class="chart-dates" aria-hidden="true"><span id="chart-from"></span><span id="chart-to"></span></div>
       <label class="week-control">確認する週 <select id="week"></select></label>
       <p class="selected" id="selection" aria-live="polite"></p>
