@@ -173,4 +173,12 @@ async function load() {
   }
 }
 $('retry').addEventListener('click',load);
-load();
+const legacySections = new Set(['#overview','#guide','#stocks','#share','#data-policy']);
+function redirectLegacySection() {
+  const section = location.hash;
+  if (!legacySections.has(section)) return false;
+  location.replace('csv.html'+section);
+  return true;
+}
+window.addEventListener('hashchange',redirectLegacySection);
+if (!redirectLegacySection()) load();

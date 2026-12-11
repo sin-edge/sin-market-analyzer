@@ -71,8 +71,8 @@ Article 6 of the HYPER SBI 2 rules restricts providing information to third part
 - [SBI HYPER SBI 2 terms (Japanese)](https://search.sbisec.co.jp/v2/popwin/info/account/pop6040_het2_riyou.html)
 - [Japan Exchange Group website terms](https://www.jpx.co.jp/term-of-use/)
 
-## Static hosting
+## GitHub Pages and updates
 
-The previous v1.0 public file list was: `index.html`, `style.css`, `market.js`, `app.js`, `.nojekyll`, `.gitignore`, `README.md`, and `README.en.md`. Select the publishing branch and its root in Pages settings. No build, server, or API is required. Keep real CSV files, charts or summaries derived from restricted data, credentials, personal information, and investment strategies out of the repository. CSV processing runs in the browser and does not send CSV data to GitHub.
+The existing site URL opens the weekly dashboard. The network-isolated CSV analyzer remains available at `csv.html`, and legacy links such as `#stocks`, `#guide`, and `#share` redirect to the corresponding CSV sections. After release approval, GitHub Actions will check the official weekly release calendar daily, retry late data, and retain the last verified snapshot if validation fails. The [update and recovery runbook](UPDATE.md) documents activation and manual recovery.
 
-- [Configure a GitHub Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+The Pages artifact includes only the ten allowlisted static files. Keep raw CSV files, personal information, credentials, and private investment strategies out of the repository. CSV imports are processed in the browser.

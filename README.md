@@ -80,13 +80,8 @@ HYPER SBI 2利用規程第6条は、取得情報の第三者提供や、第三�
 - [SBI証券「HYPER SBI 2」利用規程](https://search.sbisec.co.jp/v2/popwin/info/account/pop6040_het2_riyou.html)
 - [日本取引所グループのサイト利用条件](https://www.jpx.co.jp/term-of-use/)
 
-## GitHub Pages用の構成
+## GitHub Pagesと更新
 
-公開ファイルの一覧は公開承認時に確認します。以下はv1.0当時の公開範囲です。
+現在のWebアプリと同じURLを使い、ルートに投資フロー週報、`csv.html` に通信を遮断したCSV分析を配置する構成です。従来の `#stocks`、`#guide`、`#share` などはCSV分析の該当箇所へ移動します。公式予定表・週次データを毎日確認するGitHub Actionsは、公開承認後に有効化します。運用手順と手動での復旧方法は[公式データの更新手順](UPDATE.md)にあります。
 
-- `index.html`、`style.css`、`market.js`、`app.js`
-- `.nojekyll`、`.gitignore`、`README.md`、`README.en.md`
-
-Pagesの公開元はブランチのルートを使用します。静的ファイルを直接配信するため、ビルド、サーバー、外部APIは不要です。実CSV、実データ由来の画像や集計、個人情報、認証情報、投資戦略をリポジトリや公開元に含めないでください。分析処理はページ内で完結し、CSVやその内容をGitHubに転送しません。
-
-- [GitHub Pagesの公開元の設定](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+実CSV、個人情報、認証情報、非公開の投資戦略をリポジトリに追加しないでください。サイトの配信用アーティファクトは許可リストにある10ファイルだけを含みます。CSV分析の入力はブラウザ内で処理されます。

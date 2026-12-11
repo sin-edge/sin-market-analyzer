@@ -1,5 +1,24 @@
 # 投資フロー週報の更新手順
 
+## 自動更新と配信
+
+公開承認後に、GitHub Pagesの公開元を GitHub Actions に切り替え、リポジトリ変数 `SIN_V2_PAGES_ENABLED` を `true` に設定します。それまではワークフローの配信ジョブは動作しません。既存のPages URLを使用し、旧CSV画面の主要なページ内リンクは `csv.html` に転送します。
+
+`.github/workflows/weekly-pages.yml` は標準Ubuntuランナーで毎日9:47 JSTに週次統計を確認します。財務省の公表予定表から最新の対象週と次回予定を選び、遅れて反映されたCSVは15秒後とさらに45秒後に再試行します。公表値・改訂・予定の変更がない場合はデータのコミットを作りません。更新・検証に失敗した場合は既存の配信を維持し、次回の予定実行または `Run workflow` で再試行できます。正常な実行でも公式の公表時刻・GitHubの起動時刻・配信時刻には差があります。
+
+承認時の初回確認では、Pages環境の書き込み条件、`main` へのワークフローのデータ更新権限、認証側のワークフロー更新権限を確認します。GitHubの予定実行には遅延があり、公開リポジトリの無活動が60日続くと停止する場合があります。設定変更や障害時は手動実行を使います。[GitHub Actionsの予定実行](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) · [標準ランナーの料金](https://docs.github.com/en/actions/concepts/billing-and-usage)
+
+公開アーティファクトは `scripts/package_pages.py` が許可する静的ファイル10点だけです。リポジトリのREADME、テスト、運用コード、作業用CSVはサイトのアーティファクトに含めません。通常の更新では次のコマンドをローカルでも実行できます。
+
+```sh
+python3 -B scripts/update_flows.py --auto
+node --test tests/core.test.js
+python3 -B tests/test_build_flows.py
+python3 -B scripts/package_pages.py /tmp/sin-pages-review
+```
+
+出力先はまだ存在しないディレクトリを指定してください。下記は予定表の形式変更などで自動更新を使えない場合の手順です。
+
 ## 1. 対象週と公表日時を確認
 
 [財務省の統計表](https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/data.htm)と[公表予定](https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/schedule.htm)を確認します。週次の「指定報告機関ベース」を使います。同日に2週が公表される場合は、最新の対象期間の終了日を指定します。月次の公表予定は週報の次回予定に含めません。日時は日本時間のオフセット `+09:00` を明示します。
