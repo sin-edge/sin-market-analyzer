@@ -20,6 +20,8 @@ python3 -B scripts/package_pages.py /tmp/sin-pages-review
 
 出力先はまだ存在しないディレクトリを指定してください。下記は予定表の形式変更などで自動更新を使えない場合の手順です。
 
+日次マーケットは、ECBと米財務省のどちらかの取得・検証に失敗すると、その提供元を15秒後、さらに45秒後に再試行します。失敗が続く場合は、その系列の前回確認値を保持し、成功した系列と週報は更新を続けます。初回の準備では両方の公式系列が必要です。
+
 ## 1. 対象週と公表日時を確認
 
 [財務省の統計表](https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/data.htm)と[公表予定](https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/schedule.htm)を確認します。週次の「指定報告機関ベース」を使います。同日に2週が公表される場合は、最新の対象期間の終了日を指定します。月次の公表予定は週報の次回予定に含めません。日時は日本時間のオフセット `+09:00` を明示します。

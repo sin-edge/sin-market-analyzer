@@ -6,6 +6,7 @@ import io
 import json
 import re
 import sys
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree
@@ -73,7 +74,7 @@ def series(rows, today, old, now):
     return old if previous == retained else {"updatedAt": now.isoformat(timespec="seconds"), "rows": retained}
 
 
-def refresh(output, now, fetch=download):
+def refresh(output, now, fetch=download, sleep=time.sleep):
     old = json.loads(output.read_text()) if output.exists() else {"schema": 1}
     snapshot = dict(old)
     today = now.date()
@@ -84,10 +85,16 @@ def refresh(output, now, fetch=download):
 
     errors = []
     for name, load in (("ecb", lambda: fx(fetch(ECB))), ("treasury", treasury_rows)):
-        try:
-            snapshot[name] = series(load(), today, old.get(name), now)
-        except (ValueError, OSError, ElementTree.ParseError) as error:
-            errors.append(f"{name}: {error}")
+        for delay in (0, 15, 45):
+            if delay:
+                sleep(delay)
+            try:
+                snapshot[name] = series(load(), today, old.get(name), now)
+                break
+            except (ValueError, OSError, ElementTree.ParseError) as error:
+                last_error = error
+        else:
+            errors.append(f"{name}: {last_error}")
     if snapshot != old:
         if not {"ecb", "treasury"} <= snapshot.keys():
             raise ValueError("Initial snapshot requires both official sources")

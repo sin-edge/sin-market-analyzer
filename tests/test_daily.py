@@ -49,10 +49,31 @@ class DailyMarketTest(unittest.TestCase):
                     raise TimeoutError("test timeout")
                 return RATES + b"12/11/2026,4.79,4.94\n"
 
-            self.assertEqual(len(refresh(output,NOW,update)),1)
+            delays = []
+            self.assertEqual(len(refresh(output,NOW,update,sleep=delays.append)),1)
+            self.assertEqual(delays,[15,45])
             saved = json.loads(output.read_bytes())
             self.assertEqual(saved["ecb"],json.loads(original)["ecb"])
             self.assertEqual(saved["treasury"]["rows"][-1]["ten"],"4.94")
+
+    def test_recovers_from_transient_source_timeout(self):
+        attempts = 0
+
+        def fetch(url):
+            nonlocal attempts
+            if url != ECB:
+                return RATES
+            attempts += 1
+            if attempts == 1:
+                raise TimeoutError("transient timeout")
+            return FX
+
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "daily.json"
+            delays = []
+            self.assertEqual(refresh(output,NOW,fetch,sleep=delays.append),[])
+            self.assertEqual(delays,[15])
+            self.assertEqual(json.loads(output.read_text())["ecb"]["rows"][-1]["jpy"],"174.98")
 
 
 if __name__ == "__main__":
