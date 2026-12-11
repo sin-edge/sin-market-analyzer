@@ -2,11 +2,16 @@
 import csv
 import io
 import runpy
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 BUILDER = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "build_flows.py"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from update_flows import refresh
+
 parse = BUILDER["parse"]
 build = BUILDER["build"]
 
@@ -58,6 +63,26 @@ class WeeklyFlowBuilderTest(unittest.TestCase):
         self.assertEqual(revision["after"], {"acquisition":21, "disposition":11, "net":10})
         with self.assertRaisesRegex(ValueError, "original publication date"):
             build(changed, published + timedelta(hours=2), published + timedelta(minutes=1), None, original)
+
+    def test_failed_fetch_wrong_period_and_invalid_unit_leave_previous_bytes(self):
+        published = datetime(2026, 1, 8, 8, 50, tzinfo=timezone.utc)
+
+        def fail():
+            raise TimeoutError("simulated network timeout")
+
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "weekly.json"
+            original = b'{"existing":true}\n'
+            output.write_bytes(original)
+            attempts = (
+                (fail, TimeoutError),
+                (lambda: fixture().getvalue().encode("cp932"), ValueError),
+                (lambda: fixture(unit="単位：万円").getvalue().encode("cp932"), ValueError),
+            )
+            for fetch, expected_error in attempts:
+                with self.subTest(fetch=fetch), self.assertRaises(expected_error):
+                    refresh(output, date(2026, 1, 10), published, None, published, fetch=fetch)
+                self.assertEqual(output.read_bytes(), original)
 
 
 if __name__ == "__main__":

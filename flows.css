@@ -8,3 +8,29 @@
 .chart-axis{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1}
 .chart-axis span:nth-child(2){align-self:flex-end}
 .chart-dates{padding-inline-start:clamp(36px,8vw,58px)}
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.status-row{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.status-row .notice{margin:0;flex:1}
+#retry{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--paper);white-space:nowrap;font-size:.86rem}
+.brief{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;align-items:baseline;margin:0 0 12px;padding:9px 12px;border-left:3px solid #367d6e;background:#e8eeea}
+.brief h2,.brief p{margin:0;font-size:.88rem}.brief p{color:var(--ink)}
+.disclosure{padding-block:3px}.disclosure[open]{padding-bottom:12px}.disclosure p,.disclosure ul{font-size:.88rem}
+#revision-badge{font-size:.78rem;color:var(--muted);margin-left:8px}
+.scope{padding-block:3px}.scope p{font-size:.9rem;margin-bottom:8px}
+.history .panel-head h2{margin:0}.history .selected{font-size:.86rem}
+@media(max-width:650px){
+ .mast-inner{min-height:53px}.intro{padding:16px 0 9px}.intro .eyebrow{font-size:.69rem}
+ .intro h1{margin-bottom:4px;line-height:1.16}.lede{font-size:.83rem}
+ .status-row .notice{font-size:.75rem;padding:5px 8px}.asof{font-size:.72rem;margin-bottom:5px}
+ .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px}
+ .metrics .primary-metric{grid-column:auto}.metrics article{padding:8px 5px;min-width:0}
+ .metrics h2,.metrics p{font-size:.69rem}.metrics h2{margin-bottom:2px}
+ .metrics strong{font-size:clamp(.81rem,3.55vw,1.2rem);line-height:1.3}
+ .brief{display:block;margin-bottom:8px;padding:6px 9px}.brief h2,.brief p{font-size:.79rem}
+ .panel{margin-bottom:8px}.history{padding:10px}
+ .history .panel-head{gap:3px}
+ .period-buttons legend{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .period-buttons button{padding:3px 8px;font-size:.82rem}
+ .legend{gap:3px 8px;margin:4px 0;font-size:.71rem}
+ .chart-dates{margin:4px 0}
+}

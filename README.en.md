@@ -12,6 +12,8 @@ Download the weekly CSV from the [official publication page](https://www.mof.go.
 
 CSV imports are limited to 12 files, 12 MB and 50,000 rows combined, with a 25,000-row limit per file. Duplicates are matched by observation, venue and instrument code. Yen amounts outside the safe integer range are flagged, and oversized totals are excluded from display.
 
+[Official data update and recovery runbook (Japanese)](UPDATE.md)
+
 ## CSV analysis tool
 
 An offline browser tool for analyzing Japanese equities from CSV files on macOS. It uses no accounts, paid services, or external APIs. Imported data stays in the tab's memory and is cleared on reload.

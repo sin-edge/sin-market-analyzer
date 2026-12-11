@@ -68,7 +68,16 @@ const Flows = (() => {
     const center = values.length ? median(values) : null;
     const mad = values.length ? median(values.map(value=>Math.abs(value-center))) : null;
     const z = values.length>=26 && mad>0 ? 0.67448975*(latest.net-center)/mad : null;
-    return {latest, delta:previous.net===null ? null : latest.net-previous.net,
+    let streak = 0;
+    const sign = Math.sign(latest.net);
+    const chronological = windowFor(rows,104).reverse();
+    if (sign !== 0) {
+      for (const row of chronological) {
+        if (row.net===null || Math.sign(row.net)!==sign) break;
+        streak++;
+      }
+    }
+    return {latest, previous, streak, streakIsLowerBound:streak===chronological.length, delta:previous.net===null ? null : latest.net-previous.net,
       sum:recent.every(row=>row.net!==null) ? recent.reduce((sum,row)=>sum+row.net,0) : null,
       center, mad, z, count:values.length, basisStart:basis[0].start, basisEnd:basis.at(-1).end};
   }
@@ -78,6 +87,12 @@ const Flows = (() => {
     const elapsed = now-Date.parse(snapshot.nextPublicationAt);
     return elapsed<0 ? 'waiting' : elapsed<24*60*60*1000 ? 'pending' : 'stale';
   }
-  return {validate,windowFor,axisLimit,summary,freshness};
+  function latestVerified(primary, backup) {
+    if (!primary || !backup) return primary || backup;
+    const byPeriod = primary.rows.at(-1).start.localeCompare(backup.rows.at(-1).start);
+    return byPeriod > 0 || (byPeriod === 0 && Date.parse(primary.updatedAt) >= Date.parse(backup.updatedAt))
+      ? primary : backup;
+  }
+  return {validate,windowFor,axisLimit,summary,freshness,latestVerified};
 })();
 if (typeof module !== 'undefined') module.exports=Flows;

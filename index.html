@@ -13,21 +13,24 @@
 <body>
 <header class="mast"><div class="wrap mast-inner"><a href="./" class="brand"><span class="brand-mark" aria-hidden="true">∥</span><span>SIN <small>Market Analyzer</small></span></a><a class="csv-link" href="csv.html">CSV分析 <span aria-hidden="true">↗</span></a></div></header>
 <main class="wrap">
-  <section class="intro"><p class="eyebrow">財務省・週次統計</p><h1>日本株・投資フロー週報</h1><p class="lede">非居住者による国内の株式・投資ファンド持分への投資動向</p></section>
+  <section class="intro"><p class="eyebrow">財務省・週次統計</p><h1>日本株・投資フロー週報</h1><p class="lede">海外投資家の買い越し・売り越しを週ごとに比較</p></section>
   <noscript><p>週報を表示するにはJavaScriptを有効にしてください。</p></noscript>
-  <p class="notice" id="status" role="status">公式統計のスナップショットを読み込み中</p>
+  <div class="status-row"><p class="notice" id="status" role="status">公式統計のスナップショットを読み込み中</p><button id="retry" type="button" hidden>再読み込み</button></div>
   <div id="report" hidden>
     <div class="asof"><span id="period"></span><span id="published"></span></div>
     <section class="metrics" aria-label="最新週の要約">
-      <article class="primary-metric"><h2 id="net-label">最新週のネット</h2><strong id="net">—</strong><p id="net-note"></p></article>
-      <article><h2>前週との差</h2><strong id="delta">—</strong><p>公表ネットの増減</p></article>
+      <article class="primary-metric"><h2 id="net-label">最新週のネット</h2><strong id="net">—</strong><p id="net-note" class="sr-only"></p></article>
+      <article><h2 id="previous-label">前週</h2><strong id="previous">—</strong><p id="delta"></p></article>
       <article><h2>直近4週の累計</h2><strong id="sum">—</strong><p id="sum-note">公表ネットの合計</p></article>
     </section>
-    <section class="panel" aria-labelledby="history-title">
-      <div class="panel-head"><div><p class="eyebrow">時系列</p><h2 id="history-title">取得超・処分超の推移</h2></div>
+    <section class="brief" aria-labelledby="brief-title">
+      <h2 id="brief-title">今週の読みどころ</h2><p id="brief"></p>
+    </section>
+    <section class="panel history" aria-labelledby="history-title">
+      <div class="panel-head"><h2 id="history-title">買い越し・売り越しの推移</h2>
         <fieldset class="period-buttons"><legend>比較期間</legend><button type="button" data-weeks="13" aria-pressed="true">13週</button><button type="button" data-weeks="26" aria-pressed="false">26週</button><button type="button" data-weeks="52" aria-pressed="false">52週</button></fieldset>
       </div>
-      <div class="legend"><span class="legend-up">＋ 取得超</span><span class="legend-down">− 処分超</span><span>単位：億円</span><span>破線：公表値なし</span></div>
+      <div class="legend"><span class="legend-up">＋ 買い越し</span><span class="legend-down">− 売り越し</span><span>単位：億円</span><span>破線：公表値なし</span></div>
       <div class="chart-frame" aria-hidden="true">
         <div class="chart-axis"><span id="axis-max"></span><span>0</span><span id="axis-min"></span></div>
         <div id="chart" class="chart"></div>
@@ -37,12 +40,10 @@
       <p class="selected" id="selection" aria-live="polite"></p>
       <details><summary>表示期間の数値を表で確認</summary><div class="table-scroll"><table><caption>取得・処分・公表ネット（億円）</caption><thead><tr><th scope="col">週の終了日</th><th scope="col">取得</th><th scope="col">処分</th><th scope="col">ネット</th></tr></thead><tbody id="table"></tbody></table></div></details>
     </section>
-    <section class="panels">
-      <article class="panel"><p class="eyebrow">過去との比較</p><h2 id="comparison-title">最新週の位置づけ</h2><p id="comparison"></p><details><summary>判定の根拠</summary><p id="method"></p></details></article>
-      <article class="panel"><p class="eyebrow">データの来歴</p><h2>出典と改訂</h2><p id="updated"></p><p id="next"></p><details><summary>改訂履歴</summary><p id="revision-status"></p><ul id="revisions"></ul></details></article>
-    </section>
+    <details class="panel disclosure"><summary id="comparison-title">過去52週との比較・計算根拠</summary><p id="comparison"></p><p id="method"></p></details>
+    <details class="panel disclosure"><summary>更新日時・改訂履歴 <span id="revision-badge"></span></summary><p id="updated"></p><p id="next"></p><p id="revision-status"></p><ul id="revisions"></ul></details>
   </div>
-  <section class="panel scope"><h2>統計の対象と利用条件</h2><p>財務省「対外及び対内証券売買契約等の状況」の指定報告機関が対象です。国内の株式と投資ファンド持分を合算しています。東証全体の売買代金や当日の株価騰落とは対象・頻度が異なります。</p><p>出典：財務省。同省の公表値をSIN Market Analyzerが加工・可視化しています。</p><div class="source-links"><a href="https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/data.htm">公式統計</a><a href="https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/schedule.htm">公表予定</a><a href="https://www.mof.go.jp/about_mof/notice/index.html">財務省の利用条件</a><a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0">公共データ利用規約</a></div></section>
+  <section class="panel scope"><details><summary>用語・集計対象・出典</summary><p><strong>買い越し</strong>は買った金額が売った金額を上回ったこと、<strong>売り越し</strong>はその逆です。統計上の取得・処分に対応し、差し引きには財務省の公表値を使います。</p><p>財務省「対外及び対内証券売買契約等の状況」の指定報告機関が対象です。国内の株式と投資ファンド持分を合算しています。東証全体の売買代金や当日の株価騰落とは対象・頻度が異なります。</p><p>出典：財務省。同省の公表値をSIN Market Analyzerが加工・可視化しています。</p><div class="source-links"><a href="https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/data.htm">公式統計</a><a href="https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/schedule.htm">公表予定</a><a href="https://www.mof.go.jp/about_mof/notice/index.html">財務省の利用条件</a><a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0">公共データ利用規約</a></div></details></section>
 </main>
 <footer class="wrap footer"><span>SIN Market Analyzer</span><a href="csv.html">端末内でCSVを分析</a></footer>
 </body>

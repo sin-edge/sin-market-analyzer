@@ -51,3 +51,22 @@ test('symmetric chart ticks cover observed values and distinguish missing from z
   assert.equal(Flows.axisLimit([{net:1000},{net:-2000}]),2000);
   assert.equal(Flows.axisLimit([{net:null},{net:0}]),1);
 });
+
+test('flow streak ends at a missing week and weekly comparisons keep their signs', () => {
+  const sample = Flows.windowFor(snapshot.rows,5).map(row=>({...row,net:-1}));
+  assert.equal(Flows.summary(sample).streak,5);
+  const shortened = sample.filter((_,i)=>i!==3);
+  assert.equal(Flows.summary(shortened).streak,1);
+  assert.equal(Flows.summary(shortened).previous.net,null);
+  sample.at(-1).net=2;
+  assert.equal(Flows.summary(sample).delta,3);
+  assert.equal(Flows.summary(sample).sum,-1);
+});
+
+test('last verified selection rejects an older release or revision', () => {
+  const newer = {...snapshot,updatedAt:'2026-12-12T10:00:00+09:00'};
+  const older = {...snapshot,rows:snapshot.rows.slice(0,-1),updatedAt:'2026-12-13T10:00:00+09:00'};
+  assert.equal(Flows.latestVerified(snapshot,newer),newer);
+  assert.equal(Flows.latestVerified(older,newer),newer);
+  assert.equal(Flows.latestVerified(null,snapshot),snapshot);
+});

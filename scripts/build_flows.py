@@ -7,6 +7,7 @@ import re
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 SOURCE = "https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/data.htm"
 SCHEDULE = "https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/schedule.htm"
@@ -86,6 +87,8 @@ def build(rows, at, published, next_publication, previous=None):
     rows = rows[-104:]
     prior = {row["start"]: row for row in previous["rows"]} if previous else {}
     current_periods = {row["start"] for row in rows}
+    if any(start >= rows[0]["start"] and start not in current_periods for start in prior):
+        raise ValueError("A previously verified period is missing from the refreshed CSV")
     revisions = [item for item in (previous or {}).get("revisions", []) if item["start"] in current_periods]
     for row in rows:
         old = prior.get(row["start"])
@@ -102,6 +105,20 @@ def build(rows, at, published, next_publication, previous=None):
                 rows=rows, revisions=revisions)
 
 
+def save_snapshot(result, output):
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(result, stream, ensure_ascii=False, separators=(",", ":"))
+            stream.write("\n")
+        temporary.chmod(0o644)
+        temporary.replace(output)
+    finally:
+        if temporary:
+            temporary.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path)
@@ -116,9 +133,7 @@ def main():
     previous = json.loads(args.output.read_text()) if args.output.exists() else None
     result = build(rows, args.updated_at or datetime.now(timezone.utc),
                    args.published_at, args.next_publication_at, previous)
-    temporary = args.output.with_suffix(".tmp")
-    temporary.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
-    temporary.replace(args.output)
+    save_snapshot(result, args.output)
 
 
 if __name__ == "__main__":
