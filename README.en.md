@@ -2,9 +2,9 @@
 
 [日本語 README](README.md) · [Open the web app](https://sin-edge.github.io/sin-market-analyzer/)
 
-## v2.0 local preview
+## v2.0
 
-This development version is separate from the public v1.0 release. Run `python3 -m http.server 8080 --bind 127.0.0.1` from the project root and open `http://127.0.0.1:8080/`. The network-disabled CSV tool lives at `csv.html` and may also be opened directly as a local file.
+The [web app](https://sin-edge.github.io/sin-market-analyzer/) shows the weekly investment flows dashboard. To run it locally, run `python3 -m http.server 8080 --bind 127.0.0.1` from the project root and open `http://127.0.0.1:8080/`. The network-disabled CSV tool lives at `csv.html` and may also be opened directly as a local file.
 
 The dashboard shows Ministry of Finance figures for non-resident transactions in domestic equity and investment fund shares reported by designated institutions. It does not represent exchange-wide turnover or daily price changes. The dashboard includes coverage, attribution, publication time and snapshot verification time.
 
