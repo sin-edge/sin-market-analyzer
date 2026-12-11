@@ -10,6 +10,7 @@ ASSETS = (
     "index.html", "csv.html", "flows.css", "style.css", "flows.js", "dashboard.js",
     "app.js", "market.js", "csv-worker.js", "data/weekly-flows.json",
     "daily.html", "daily.js", "data/daily-market.json",
+    "market-preview.html", "market-preview.css", "market-preview.js",
 )
 SENSITIVE = re.compile(
     r"github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|"
@@ -28,7 +29,7 @@ def package(root, output):
         if SENSITIVE.search(text):
             raise ValueError(f"Potential personal information or credentials: {name}")
         if name.endswith(".html") and re.search(
-            r"""<script\b(?![^>]*\bsrc=["'][a-z-]+\.js["'][^>]*>\s*</script>)|\son[a-z]+=|<iframe\b""",
+            r"""<script\b(?![^>]*\bsrc=["'][a-z-]+\.js(?:\?v=[0-9]+)?["'][^>]*>\s*</script>)|\son[a-z]+=|<iframe\b""",
             text, re.I
         ):
             raise ValueError(f"Unexpected script or iframe: {name}")
