@@ -22,6 +22,10 @@ CSV imports are limited to 12 files, 12 MB and 50,000 rows combined, with a 25,0
 
 An offline browser tool for analyzing Japanese equities from CSV files on macOS. It uses no accounts, paid services, or external APIs. Imported data stays in the tab's memory and is cleared on reload.
 
+### Tick-count rankings
+
+Tick count is mapped automatically and can be sorted or used to filter outliers. The analyzer compares it with turnover, volume and turnover-to-market-cap using Spearman rank correlations. Sector turnover shares and outliers are based on the imported sample. An unknown observation time stays unspecified; enter a verified time in JST if available. A single snapshot cannot establish normal trading activity or the start of a trend.
+
 ## Use
 
 1. Open `index.html` in Safari or Chrome.

@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const fields = {
   code:'銘柄コード', name:'銘柄名', market:'市場区分', sector:'業種', date:'日付', value:'売買代金',
-  change:'騰落率（%）', volume:'出来高', cap:'時価総額', close:'終値', open:'始値', high:'高値', low:'安値'
+  ticks:'ティック回数', change:'騰落率（%）', volume:'出来高', cap:'時価総額', close:'終値', open:'始値', high:'高値', low:'安値'
 };
 const fmt = new Intl.NumberFormat('ja-JP', {maximumFractionDigits: 4});
 const num = v => v == null ? '—' : fmt.format(v);
@@ -56,7 +56,7 @@ function option(label, value) {
 function mapping() {
   const history = $('mode').value === 'history';
   const keys = history ? ['date','close','open','high','low','volume','value'] :
-    ['code','name','market','sector','date','value','change','volume','cap'];
+    ['code','name','market','sector','date','value','change','volume','ticks','cap'];
   $('code-wrap').hidden = !history;
   $('history-code').required = history;
   $('date-wrap').hidden = history;
@@ -159,7 +159,7 @@ $('import-form').addEventListener('submit', event => {
       history, code:$('history-code').value, date:$('snapshot-date').value,
       value:+form.get('value-unit'), cap:+form.get('cap-unit')
     });
-    staged.push({...result, bytes:source.bytes, name:source.fileName, time:$('snapshot-time').value, history,
+    staged.push({...result, bytes:source.bytes, name:source.fileName, time:$('snapshot-time').value, history, ranking:history ? null : Market.rankingType(source.fileName,result.rows),
       shareable:!history && !source.sbi && $('share-permission').checked});
     pending.shift();
     if (pending.length) {
@@ -189,7 +189,7 @@ function selectObservation(preferred) {
   observationGroups = Market.observations(committed);
   const select = $('observation');
   select.replaceChildren(...observationGroups.map(group =>
-    option(`${observationLabel(group)}｜${group.rows.length} 銘柄`, group.id)));
+    option(`${observationLabel(group)}｜${group.rows.length} 市場別行`, group.id)));
   if (observationGroups.some(group => group.id === preferred)) select.value = preferred;
   const group = observationGroups.find(item => item.id === select.value);
   setDataset(group);
@@ -207,10 +207,11 @@ function setDataset(next) {
   dataset = next;
   cachedStats = Market.analyze(next?.rows || [], null);
   page = 0;
-  sort = next?.history ? 'date' : 'value';
+  sort = next?.history ? 'date' : next?.files?.every(file=>file.ranking==='ticks') ? 'ticks' : 'value';
   direction = -1;
   $('search').value = '';
   $('filter').value = 'all';
+  $('filter').querySelector('[value=tick-anomalies]').disabled = !cachedStats.tickCount;
   $('benchmark').value = '';
   $('benchmark').disabled = !!next?.history;
   $('filter').querySelector('[value=contrarians]').disabled = !!next?.history;
@@ -272,12 +273,26 @@ function render() {
   const latest = rows.at(-1)?.date;
   const date = history ? `${rows[0].date} ～ ${latest}` : latest;
   const time = dataset?.time;
-  const context = history ? date : dataset ? observationLabel({date, time}) : date || '対象日未指定';
-  const scope = history ? '時系列CSV' : '取り込みCSV';
-  $('source-tag').textContent = dataset ? scope : '未読み込み';
-  $('coverage').textContent = dataset && !history ? `読み込んだCSV内の集計｜${dataset.files?.length || 1} ファイル` : '';
-  $('session-date').textContent = dataset ? context : '対象日 —';
+  const sameRanking = dataset?.files?.every(file=>file.ranking==='ticks') ? 'ticks' :
+    dataset?.files?.every(file=>file.ranking==='value') ? 'value' : null;
   const count = history ? rows.length : new Set(rows.map(row => row.code)).size;
+  const markets = [...new Set(rows.map(row=>row.market).filter(Boolean))];
+  const market = markets.length===1 && rows.every(row=>row.market) ? (markets[0]==='東P' ? '東証プライム' : markets[0]) : '';
+  const context = history ? date : dataset ? observationLabel({date, time}) : date || '対象日未指定';
+  const scope = history ? '時系列CSV' : dataset?.files?.length > 1 ? '複数CSVの統合範囲' :
+    sameRanking ? `${sameRanking==='ticks'?'ティック回数':'売買代金'}上位${count}銘柄（取込CSV）` : '取り込みCSV';
+  $('jump-to-stocks').hidden = !dataset;
+  $('tick-comparison').hidden = history || !stats.tickCount;
+  const comparison = $('tick-results');
+  comparison.replaceChildren(...stats.comparisons.map(result=>{
+    const item=element('div'), name=result.field==='ratio'?'時価総額比売買代金':fields[result.field];
+    item.append(element('dt',name),element('dd',result.correlation===null ?
+      `算出不可（${num(result.count)}件）` : `${two.format(result.correlation)}（${num(result.count)}件）`));
+    return item;
+  }));
+  $('source-tag').textContent = dataset ? scope : '未読み込み';
+  $('coverage').textContent = dataset && !history ? [market,`読み込んだCSV内の集計・${dataset.files?.length || 1}ファイル`].filter(Boolean).join(' ｜ ') : '';
+  $('session-date').textContent = dataset ? (history ? context : '観測 '+context) : '対象日 —';
   $('count').textContent = dataset ? num(count) + (history ? ' 期' : ' 銘柄') : '—';
   $('count-note').textContent = history ? '銘柄コード ' + rows[0].code : dataset ? `CSV内の銘柄数｜${num(rows.length)} 市場別行` : 'CSV内の銘柄数';
   $('turnover').textContent = yen(stats.total);
@@ -286,14 +301,14 @@ function render() {
   $('breadth-note').textContent = dataset ? `上昇 ${gains} / 騰落率あり ${known.length} 行` : '騰落率が判明した行に占める割合';
   $('contrarian').textContent = dataset && benchmark < 0 && known.length ? num(stats.contrarians.length) + ' 銘柄' : '—';
   $('contrarian-note').textContent = benchmark === null ? (history ? '市場一覧で利用できます' : '指数騰落率がマイナスのときに抽出') : `比較指数 ${pct(benchmark, true)}`;
-  $('chart-title').textContent = history ? '終値の推移' : '業種別の売買代金';
-  $('chart-note').textContent = history ? '横軸は収録期の順序です。欠損のある箇所は線をつなぎません。' : '取込CSV内の売買代金合計を分母にした構成比です。';
+  $('chart-title').textContent = history ? '終値の推移' : '業種別売買代金構成比';
+  $('chart-note').textContent = history ? '横軸は収録期の順序です。欠損のある箇所は線をつなぎません。' : `${scope}の売買代金合計が分母です。グラフは上位6業種を表示します。`;
   $('table-title').textContent = history ? '時系列データ' : '銘柄一覧';
   $('signal-list').replaceChildren();
   const top = stats.groups[0];
   if (!history) signal('売買代金の集中', top ? `${top.name}  ${pct(top.share)}` : '売買代金列と業種列を確認してください。');
   const evaluated = stats.criteria.filter(item => item.evaluated).length;
-  signal('異常値', evaluated ? `${stats.anomalies.size} 件（${evaluated}指標を評価）。銘柄一覧に修正Zを表示します。` : '評価できる指標がありません。');
+  signal(history ? '収録期間内の異常値' : 'ランキング・取込範囲内の異常値', evaluated ? `${stats.anomalies.size} 件（${evaluated}指標を評価）。銘柄一覧に修正Zを表示します。` : '評価できる指標がありません。');
   $('criteria').hidden = !dataset;
   $('criteria-list').replaceChildren(...stats.criteria.map(item => element('li',
     `${item.label}｜n=${item.count}、中央値 ${metric(item.field,item.center)}、MAD ${metric(item.field,item.mad)}${item.evaluated ? '' : '（評価対象外）'}`)));
@@ -314,7 +329,7 @@ function render() {
   }
   const shareable = dataset?.files?.every(file => file.shareable);
   renderChart(rows, stats.groups, history, dataset ?
-    `${context}${history ? '' : ` / 取込CSV内 ${count}銘柄`}` : '', dataset && !shareable);
+    `${context}${history ? '' : ` / ${scope}・${count}銘柄`}` : '', dataset && !shareable);
   renderSectorChart(stats.groups, history);
   renderSources();
   renderDiagnostics();
@@ -345,9 +360,9 @@ function renderRows() {
 function renderTable(rows, stats, history) {
   const specs = history
     ? [['date','日付'],['open','始値'],['high','高値'],['low','安値'],['close','終値'],['change','前期比'],['volume','出来高'],['value','売買代金']]
-    : [['code','コード'],['name','銘柄名'],['market','市場'],['sector','業種'],['value','売買代金'],['change','騰落率'],['volume','出来高'],['cap','時価総額'],['ratio','時価総額比']];
+    : [['code','コード'],['name','銘柄名'],['market','市場'],['sector','業種'],...(stats.tickCount ? [['ticks','ティック回数']] : []),['value','売買代金'],['change','騰落率'],['volume','出来高'],['cap','時価総額'],['ratio','時価総額比売買代金']];
   const mobileSort = $('mobile-sort');
-  if (mobileSort.options[0]?.value !== specs[0][0]) {
+  if ([...mobileSort.options].map(item=>item.value).join() !== specs.map(([key])=>key).join()) {
     mobileSort.replaceChildren(...specs.map(([key, label]) => option(label, key)));
   }
   mobileSort.value = sort;
@@ -372,7 +387,7 @@ function renderTable(rows, stats, history) {
   const contrarians = new Set(stats.contrarians);
   const matching = rows.filter(row =>
     [row.code,row.name,row.market,row.sector,row.date].some(value => value?.toLowerCase().includes(term)) &&
-    (selected === 'all' || (selected === 'anomalies' ? stats.anomalies.has(row) : contrarians.has(row))));
+    (selected === 'all' || (selected === 'anomalies' ? stats.anomalies.has(row) : selected === 'tick-anomalies' ? stats.anomalies.get(row)?.some(item=>item.field==='ticks') : contrarians.has(row))));
   matching.sort((a,b) => {
     if (a[sort] == null || b[sort] == null) return (a[sort] == null) - (b[sort] == null);
     return direction * (typeof a[sort] === 'number' ? a[sort] - b[sort] : String(a[sort]).localeCompare(b[sort], 'ja'));
@@ -393,6 +408,7 @@ function renderTable(rows, stats, history) {
         key === 'ratio' ? pct(value) : typeof value === 'number' ? num(value) : value ?? '—';
       const td = element('td', text || '—', typeof value === 'number' ? 'numeric' : '');
       td.dataset.label = label;
+      td.dataset.field = key;
       if (key === 'change' && value) td.classList.add(value > 0 ? 'up' : 'down');
       tr.append(td);
     }
@@ -417,7 +433,7 @@ function renderChart(rows, groups, history, context, privateUse) {
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   const {width:w,height:h} = canvas;
-  const title = history ? '終値の推移' : '業種別の売買代金';
+  const title = history ? '終値の推移' : '業種別売買代金構成比';
   const font = (size, weight = 500) => `${weight} ${size}px -apple-system, "Hiragino Sans", sans-serif`;
   function label(value, x, y, size, color, weight = 500, maxWidth = w) {
     ctx.font = font(size, weight);
@@ -497,7 +513,7 @@ function renderChart(rows, groups, history, context, privateUse) {
     gradient.addColorStop(1, '#61e4bd');
     displayed.forEach((group, i) => {
       const y = 132 + i * 47;
-      const width = groups[0].value ? (group.value / groups[0].value) * 384 : 0;
+      const width = groups[0].value ? (group.share ?? 0) * 3.84 : 0;
       sectorLabel(group.name, 44, y+23);
       ctx.fillStyle = '#24354b';
       ctx.fillRect(266, y+7, 384, 20);
@@ -523,9 +539,9 @@ function renderSectorChart(groups, history) {
     const value = element('span', `${yen(group.value)} · ${pct(group.share)}`);
     const bar = document.createElement('meter');
     bar.min = 0;
-    bar.max = groups[0].value || 1;
-    bar.value = group.value;
-    bar.setAttribute('aria-label', `${group.name}の売買代金`);
+    bar.max = 100;
+    bar.value = group.share ?? 0;
+    bar.setAttribute('aria-label', `${group.name}の売買代金構成比`);
     row.append(label, value, bar);
     chart.append(row);
   }

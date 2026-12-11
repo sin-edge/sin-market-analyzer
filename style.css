@@ -50,3 +50,5 @@ details{margin-top:10px;font-size:13px}summary{cursor:pointer;color:var(--mint);
  .sector-bar{grid-template-columns:minmax(0,1fr)}
  .sector-bar span{text-align:left}
 }
+.tick-comparison{margin-top:16px}.tick-comparison dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.tick-comparison dl div{background:#0e192a;border:1px solid var(--edge);border-radius:8px;padding:9px}.tick-comparison dt,.tick-comparison details p{font-size:13px;color:var(--muted)}.tick-comparison dd{margin:3px 0 0;font-variant-numeric:tabular-nums;font-weight:650;overflow-wrap:anywhere}
+@media(max-width:620px){.stock-table td[data-field=ticks]{font-weight:750}.stocks .controls input,.stocks .controls select,.stocks .pager button,#jump-to-stocks{min-height:44px}.tick-comparison dl{grid-template-columns:1fr;gap:5px}.tick-comparison dl div{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.tick-comparison dd{margin:0}.tick-comparison dt{overflow-wrap:anywhere}}

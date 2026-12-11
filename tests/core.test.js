@@ -70,3 +70,20 @@ test('last verified selection rejects an older release or revision', () => {
   assert.equal(Flows.latestVerified(older,newer),newer);
   assert.equal(Flows.latestVerified(null,snapshot),snapshot);
 });
+
+test('tick rankings map units, detect an outlier and compare paired ranks with ties', () => {
+  const input = Market.inspect('コード,ティック回数(回),売買代金(千円),出来高,時価総額(億円)\n1111,100,20,1,5\n2222,6,5,2,5\n3333,5,4,2,5\n4444,4,3,3,5\n5555,3,2,3,5\n6666,2,1,4,5\n7777,--,1,4,5');
+  const result = Market.importRows(input,input.map,{value:1000,cap:1e8});
+  assert.equal(input.map.ticks,1);
+  assert.equal(result.rows[0].ticks,100);
+  assert.equal(result.issues[0].field,'ticks');
+  assert.equal(Market.rankingType('ランキング_ティック回数20261211.csv',result.rows.slice(0,6)),'ticks');
+  assert.equal(Market.rankingType('ランキング_ティック回数20261211.csv',result.rows),null);
+  const stats = Market.analyze(result.rows,null);
+  assert.equal(stats.tickCount,6);
+  assert.ok(stats.anomalies.get(result.rows[0]).some(item=>item.field==='ticks'));
+  assert.deepEqual(stats.comparisons.map(item=>item.count),[6,6,6]);
+  assert.equal(stats.comparisons[0].correlation,1);
+  assert.ok(stats.comparisons[1].correlation < -.9);
+  assert.equal(stats.comparisons[2].correlation,1);
+});

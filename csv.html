@@ -54,7 +54,7 @@
     <p class="note">同じ日・時刻は統合し、同じ市場・銘柄コードの重複は先に取り込んだ行を採用します。市場が不明な行は市場不明の範囲で比較します。時刻未設定のCSVは同日の未設定グループにまとまります。</p>
     <details id="source-details"><summary>観測別集計とファイル別内訳</summary><div id="source-list"></div></details>
   </section>
-  <div class="context"><div><span id="source-tag" class="tag">未読み込み</span><span id="coverage"></span></div><span id="session-date">対象日 —</span></div>
+  <div class="context"><div><span id="source-tag" class="tag">未読み込み</span><span id="coverage"></span></div><span id="session-date">対象日 —</span><a id="jump-to-stocks" class="secondary compact" href="#stocks" hidden>銘柄一覧へ</a></div>
   <section class="metrics" aria-label="主要指標">
     <article><h2>分析対象</h2><strong id="count">—</strong><p id="count-note">CSV内の銘柄数</p></article>
     <article><h2>売買代金合計</h2><strong id="turnover">—</strong><p id="turnover-note">売買代金のある行を集計</p></article>
@@ -78,14 +78,22 @@
       </div>
       <div id="signal-list" class="signal-list"></div>
       <details id="criteria" hidden><summary>異常値の判定根拠</summary>
-        <p class="note">修正Z = 0.67448975 × (値 − 中央値) ÷ MAD。MADは中央値からの絶対偏差の中央値です。有効値5件以上かつMADが正の場合、|Z| ≥ 3.5で検出します。</p>
+        <p class="note">修正Z = 0.67448975 × (値 − 中央値) ÷ MAD。MADは中央値からの絶対偏差の中央値です。有効値5件以上かつMADが正の場合、|Z| ≥ 3.5で検出します。取込範囲内の比較で、平常時や物色初動を示す指標ではありません。</p>
         <ul id="criteria-list" class="criteria-list"></ul>
       </details>
     </section>
   </div>
+  <section id="tick-comparison" class="panel tick-comparison" aria-labelledby="tick-title" hidden>
+    <h2 id="tick-title">ティック回数と各指標の順位比較</h2>
+    <dl id="tick-results"></dl>
+    <details><summary>比較方法と見方</summary>
+      <p>ティック回数と各指標の両方に有効値がある行を対象に、順位相関（スピアマン）を計算します。1に近いほど同じ順、−1に近いほど逆の順です。同順位は平均順位。5行未満や順位にばらつきがない場合は算出しません。時価総額比売買代金は売買代金÷時価総額×100です。</p>
+      <p>この比較と異常値検出は、取り込んだ銘柄の中での比較です。過去データがなければ、平常時からの変化や物色の初動は判断できません。</p>
+    </details>
+  </section>
   <section id="stocks" class="panel stocks">
     <div class="panel-heading stocks-heading"><div><p class="eyebrow">MARKET DATA</p><h2 id="table-title">銘柄一覧</h2></div>
-      <div class="controls"><input type="search" id="search" aria-label="銘柄コード・名称・業種を検索" placeholder="コード・銘柄名・業種"><select id="filter" aria-label="銘柄の絞り込み"><option value="all">すべて</option><option value="anomalies">異常値あり</option><option value="contrarians">逆行高</option></select></div>
+      <div class="controls"><input type="search" id="search" aria-label="銘柄コード・名称・業種を検索" placeholder="コード・銘柄名・業種"><select id="filter" aria-label="銘柄の絞り込み"><option value="all">すべて</option><option value="anomalies">異常値あり</option><option value="tick-anomalies" disabled>ティック回数の異常値</option><option value="contrarians">逆行高</option></select></div>
     </div>
     <div id="mobile-sort-wrap" class="controls mobile-sort"><label>並べ替え<select id="mobile-sort"></select></label><button class="secondary compact" type="button" id="mobile-direction"></button></div>
     <div class="table-scroll"><table class="stock-table"><thead><tr id="headers"></tr></thead><tbody id="rows"></tbody></table></div>

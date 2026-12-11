@@ -64,6 +64,7 @@ const Market = (() => {
     value: ['売買代金', 'turnover'],
     change: ['前日比(%)', '前日比率(%)', '前日比率', '騰落率', '騰落率(%)', 'change_pct'],
     volume: ['出来高', 'volume'],
+    ticks: ['ティック回数', 'ティック回数(回)', 'tick_count', 'ticks'],
     cap: ['時価総額', 'market_cap'],
     date: ['日付', '年月日', 'date'],
     close: ['終値', 'close'],
@@ -84,7 +85,7 @@ const Market = (() => {
     const rows = parse(csv, lines);
     const index = rows.findIndex(row => {
       const map = auto(row);
-      return (map.date >= 0 && map.close >= 0) || (map.code >= 0 && ['value','change','volume','cap','sector'].some(f => map[f] >= 0));
+      return (map.date >= 0 && map.close >= 0) || (map.code >= 0 && ['value','change','volume','ticks','cap','sector'].some(f => map[f] >= 0));
     });
     const headerIndex = Math.max(0, index);
     const headers = rows[headerIndex];
@@ -174,8 +175,8 @@ const Market = (() => {
       const sector = get('sector');
       const entry = {code, date, name: get('name') || combined?.[2] || code,
         market: get('market'), sector: blank(sector) ? '業種不明' : sector};
-      for (const field of ['value', 'cap', 'change', 'volume', 'close', 'open', 'high', 'low']) {
-        const amount = ['value','cap','volume'].includes(field)
+      for (const field of ['value', 'cap', 'change', 'volume', 'ticks', 'close', 'open', 'high', 'low']) {
+        const amount = ['value','cap','volume','ticks'].includes(field)
           ? scaledInteger(get(field),options[field] || 1) : number(get(field));
         entry[field] = amount !== null && Number.isFinite(amount) && (field === 'change' || amount >= 0) ? amount : null;
         if (map[field] >= 0 && entry[field] === null) {
@@ -211,7 +212,7 @@ const Market = (() => {
       group.skipped += file.skipped;
       group.issues.push(...file.issues.map(issue => ({...issue, file: file.name})));
     }
-    const compareFields = ['name','market','sector','value','change','volume','cap'];
+    const compareFields = ['name','market','sector','value','change','volume','ticks','cap'];
     return [...groups.values()].map(group => {
       const unique = new Map(), sourceStats = [], conflicts = new Set();
       let duplicates = 0;
@@ -240,6 +241,43 @@ const Market = (() => {
     return ordered.length % 2 ? ordered[middle] : (ordered[middle-1] + ordered[middle]) / 2;
   }
 
+  function rankingType(name, rows) {
+    const filename = key(name);
+    if (filename.includes('ランキング') && filename.includes('ティック回数') &&
+        rows.length && rows.every((row, i) => row.ticks != null && (!i || rows[i-1].ticks >= row.ticks))) {
+      return 'ticks';
+    }
+    if (filename.includes('ランキング') && filename.includes('売買代金上位') &&
+        rows.length && rows.every((row, i) => row.value != null && (!i || rows[i-1].value >= row.value))) {
+      return 'value';
+    }
+    return null;
+  }
+
+  function pairedRank(rows, field) {
+    const pairs = rows.filter(row => Number.isFinite(row.ticks) && Number.isFinite(row[field]));
+    const count = pairs.length;
+    if (count < 5) return {count, correlation:null};
+    function ranks(key) {
+      const ordered = pairs.map((row, index) => ({value:row[key],index})).sort((a,b) => a.value-b.value);
+      const result = Array(count);
+      for (let start=0; start<count;) {
+        let end=start+1;
+        while (end<count && ordered[end].value===ordered[start].value) end++;
+        for (let i=start;i<end;i++) result[ordered[i].index]=(start+end-1)/2;
+        start=end;
+      }
+      return result;
+    }
+    const ticks = ranks('ticks'), other = ranks(field), center=(count-1)/2;
+    let covariance=0, tickSquares=0, otherSquares=0;
+    ticks.forEach((rank,i)=>{
+      const x=rank-center, y=other[i]-center;
+      covariance+=x*y; tickSquares+=x*x; otherSquares+=y*y;
+    });
+    return {count, correlation:tickSquares && otherSquares ? covariance/Math.sqrt(tickSquares*otherSquares) : null};
+  }
+
   function analyze(rows, benchmark) {
     const sectors = new Map();
     let exact = 0n, covered = 0;
@@ -256,15 +294,15 @@ const Market = (() => {
       name, value:Number(value), share:total ? 100 * Number(value) / total : null
     })).sort((a,b) => b.value - a.value);
     const anomalies = new Map(), criteria = [];
-    for (const [field,label] of [['change','騰落率'], ['value','売買代金'], ['volume','出来高'], ['ratio','時価総額比']]) {
-      const values = rows.map(row => row[field]).filter(value => value !== null);
+    for (const [field,label] of [['change','騰落率'], ['value','売買代金'], ['volume','出来高'], ['ticks','ティック回数'], ['ratio','時価総額比売買代金']]) {
+      const values = rows.map(row => row[field]).filter(Number.isFinite);
       const center = values.length ? median(values) : null;
       const mad = values.length ? median(values.map(value => Math.abs(value - center))) : null;
       const evaluated = values.length >= 5 && mad > 0;
       criteria.push({field, label, count:values.length, center, mad, evaluated});
       if (!evaluated) continue;
       for (const row of rows) {
-        if (row[field] === null) continue;
+        if (!Number.isFinite(row[field])) continue;
         const score = 0.67448975 * (row[field] - center) / mad;
         if (Math.abs(score) >= 3.5) {
           if (!anomalies.has(row)) anomalies.set(row, []);
@@ -273,7 +311,9 @@ const Market = (() => {
       }
     }
     const contrarians = againstMarket(rows, benchmark);
-    return {groups, total, overflow, covered, anomalies, criteria, contrarians};
+    const tickCount = rows.filter(row => Number.isFinite(row.ticks)).length;
+    const comparisons = tickCount ? ['value','volume','ratio'].map(field=>({field,...pairedRank(rows,field)})) : [];
+    return {groups, total, overflow, covered, anomalies, criteria, contrarians, tickCount, comparisons};
   }
 
   function againstMarket(rows, benchmark) {
@@ -281,7 +321,7 @@ const Market = (() => {
       ? rows.filter(row => row.change > 0).sort((a,b) => b.change-a.change) : [];
   }
 
-  return {againstMarket, decode, parse, inspect, importRows, analyze, moneyUnit, number, filenameDate, observations};
+  return {rankingType, againstMarket, decode, parse, inspect, importRows, analyze, moneyUnit, number, filenameDate, observations};
 })();
 
 if (typeof module !== 'undefined') module.exports = Market;
