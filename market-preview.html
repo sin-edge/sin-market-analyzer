@@ -3,31 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js; style-src 'self'; frame-src https://s.tradingview.com https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js; style-src 'self'; frame-src https://s.tradingview.com https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>市場ウォッチ | SIN Market Analyzer</title>
 <link rel="stylesheet" href="flows.css">
-<link rel="stylesheet" href="market-preview.css">
-<script defer src="market-preview.js"></script>
+<link rel="stylesheet" href="market-preview.css?v=3">
+<script defer src="market-preview.js?v=3"></script>
 </head>
 <body>
-<header class="mast"><div class="wrap mast-inner"><a href="./" class="brand"><span class="brand-mark" aria-hidden="true">∥</span><span>SIN <small>Market Analyzer</small></span></a><a class="csv-link" href="csv.html">CSV分析</a></div></header>
+<header class="mast"><div class="wrap mast-inner"><a href="./" class="brand"><span class="brand-mark" aria-hidden="true">∥</span><span>SIN <small>Market Analyzer</small></span></a><a class="back-link" href="daily.html">日次マーケット ↗</a></div></header>
 <main class="wrap">
-<section class="intro">
-<p class="eyebrow">レビュー用試作</p>
-<h1>市場ウォッチ</h1>
-<p class="lede">日本株、米国株、ドル円、日米の10年国債利回りを確認</p>
+<div class="market-intro"><h1>市場ウォッチ</h1><p>日本株を起点に、為替と海外市場を一覧。</p></div>
+<div class="market-grid">
+<section class="market-panel live-panel" aria-labelledby="live-title">
+<header><h2 id="live-title">為替・株価指数CFD</h2><span class="quote-badge live">リアルタイム</span></header>
+<p>ドル円はOANDA、指数CFDはFOREX.comの参考値です。</p>
+<div id="live-widget"></div>
+<p class="quote-time">一覧に配信時刻は表示されません。銘柄名からTradingViewの詳細を確認できます。</p>
+<noscript><p><a href="https://www.tradingview.com/markets/">TradingViewで相場を見る</a></p></noscript>
 </section>
-<nav class="market-nav" aria-label="市場を選ぶ"><a href="#japan">日本株</a><a href="#us">米国株</a><a href="#fx">為替</a><a href="#rates">金利</a></nav>
-<p class="market-note">「表示」を押すとTradingViewに接続します。遅延時間を確認できない銘柄は「鮮度未確認」と表示します。休場中は直近の値が表示されます。</p>
-<div id="market-sections"></div>
-<details class="panel">
-<summary>データの鮮度と出典</summary>
-<p>リアルタイムは提供元の随時更新、遅延は一定時間後の配信、日次は営業日単位の公表です。米国の現物指数はTradingView本体の無料データでS&amp;P 500が10分遅延、NASDAQ-100が15分遅延と案内されています。埋め込みの参考CFDはFOREX.comの別系列です。</p>
-<p class="source-links"><a href="https://jp.tradingview.com/data-coverage/">TradingView本体のデータ範囲</a><a href="https://www.tradingview.com/widget-docs/markets/worldwide/">埋め込み対応市場</a><a href="https://www.tradingview.com/policies/">利用条件</a></p>
+<section class="market-panel cash-panel" aria-labelledby="cash-title">
+<header><h2 id="cash-title">現物指数</h2><span class="quote-badge">提供元で確認</span></header>
+<ul class="market-rows">
+<li><a href="https://indexes.nikkei.co.jp/nkave/index?idx=nkent"><strong>日経平均</strong><span>日経公式 ↗</span></a></li>
+<li><a href="https://www.jpx.co.jp/markets/indices/realvalues/"><strong>TOPIX・グロース250</strong><span>JPX公式 ↗</span></a></li>
+<li><a href="https://jp.tradingview.com/symbols/SP-SPX/"><strong>S&amp;P 500</strong><span class="delayed">10分遅延 ↗</span></a></li>
+<li><a href="https://jp.tradingview.com/symbols/NASDAQ-NDX/"><strong>NASDAQ-100</strong><span class="delayed">15分遅延 ↗</span></a></li>
+<li><a href="https://jp.tradingview.com/symbols/DJ-DJI/"><strong>ダウ平均</strong><span>TradingView ↗</span></a></li>
+</ul>
+</section>
+<section class="market-panel" aria-labelledby="rates-title">
+<header><h2 id="rates-title">国債利回り</h2><span class="quote-badge">日次</span></header>
+<ul class="market-rows">
+<li><a href="https://www.mof.go.jp/jgbs/reference/interest_rate/index.htm"><strong>日本国債10年</strong><span>財務省 ↗</span></a></li>
+<li><a href="daily.html#rates-panel"><strong>米国債2年・10年</strong><span>米財務省公表値 →</span></a></li>
+</ul>
+</section>
+</div>
+<details class="market-notes">
+<summary>データの鮮度と利用条件</summary>
+<p>市場ウォッチを開くとTradingViewの埋め込みを読み込みます。休場中は直近値が表示されます。現物指数の遅延時間はTradingView本体の無料データの案内に基づきます。日次の為替参考値は<a href="daily.html#fx-panel">ECB公表値</a>をご覧ください。</p>
+<p><a href="https://jp.tradingview.com/data-coverage/">データ範囲</a> · <a href="https://www.tradingview.com/policies/">利用条件</a></p>
 </details>
-<noscript><p>ウィジェットの表示にはJavaScriptが必要です。<a href="https://www.tradingview.com/markets/">TradingViewで市場を確認</a></p></noscript>
 </main>
-<footer class="wrap footer"><a href="./">投資フロー週報</a><a href="daily.html">日次マーケット</a><a href="csv.html">端末内CSV分析</a></footer>
+<footer class="wrap footer"><a href="./">投資フロー週報</a><a href="csv.html">端末内CSV分析</a></footer>
 </body>
 </html>
