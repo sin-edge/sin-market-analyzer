@@ -1,0 +1,11 @@
+.DS_Store
+*.[cC][sS][vV]
+*.[tT][sS][vV]
+*.[xX][lL][sS]*
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+sin-market-*.png
