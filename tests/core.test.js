@@ -1,0 +1,47 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Flows = require('../flows.js');
+const Market = require('../market.js');
+const snapshot = require('../data/weekly-flows.json');
+
+test('official snapshot: endpoint values, independent cross-check and rolling metrics', () => {
+  const {rows} = Flows.validate(snapshot);
+  const actual = Flows.summary(rows);
+  assert.deepEqual(actual.latest,rows.at(-1));
+  assert.ok(Math.abs(actual.latest.acquisition-actual.latest.disposition-actual.latest.net)<=1);
+  assert.ok(actual.count<=52);
+  const next = {nextPublicationAt:'2026-12-17T08:50:00+09:00'};
+  assert.equal(Flows.freshness(next,Date.parse(next.nextPublicationAt)-1),'waiting');
+  assert.equal(Flows.freshness(next,Date.parse(next.nextPublicationAt)),'pending');
+  assert.equal(Flows.freshness(next,Date.parse(next.nextPublicationAt)+86400000),'stale');
+});
+
+test('missing week is a gap and blocks consecutive calculations', () => {
+  const rows = snapshot.rows.filter((_,i)=>i!==snapshot.rows.length-2);
+  assert.equal(Flows.windowFor(rows,13).at(-2).net,null);
+  assert.equal(Flows.summary(rows).delta,null);
+  assert.equal(Flows.summary(rows).sum,null);
+  assert.throws(()=>Flows.validate({...snapshot,rows:[...rows,rows.at(-1)]}));
+});
+
+test('observations distinguish exchange and PTS, and deduplicate within a venue', () => {
+  const csv = '銘柄コード,市場,売買代金(円)\n1234,東P,11\n1234,PTS,25';
+  const source = Market.inspect(csv);
+  const imported = Market.importRows(source,source.map,{date:'2026-12-11',value:1});
+  const groups = Market.observations([{...imported,name:'a'},{...imported,name:'b'}]);
+  assert.equal(groups[0].rows.length,2);
+  assert.equal(groups[0].duplicates,2);
+  assert.equal(Market.analyze(groups[0].rows,null).total,36);
+});
+
+test('numeric parser preserves integer yen and rejects unsafe values', () => {
+  const source = Market.inspect('銘柄コード,売買代金(億円)\n1234,0.00000001\n2345,0.000000001\n4567,90071992.54740993');
+  const results = Market.importRows(source,source.map,{value:1e8});
+  assert.deepEqual(results.rows.map(row=>row.value),[1,null,null]);
+  assert.equal(results.missing,2);
+  assert.equal(Market.number('9007199254740993'),null);
+  const unsafe = [{...results.rows[0],value:Number.MAX_SAFE_INTEGER},results.rows[0]];
+  assert.equal(Market.analyze(unsafe,null).total,null);
+  assert.equal(Market.analyze(unsafe,null).overflow,true);
+});

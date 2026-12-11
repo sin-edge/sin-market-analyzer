@@ -2,7 +2,17 @@
 
 [日本語 README](README.md) · [Open the web app](https://sin-edge.github.io/sin-market-analyzer/)
 
-**First public release · v1.0**
+## v2.0 local preview
+
+This development version is separate from the public v1.0 release. Run `python3 -m http.server 8080 --bind 127.0.0.1` from the project root and open `http://127.0.0.1:8080/`. The network-disabled CSV tool lives at `csv.html` and may also be opened directly as a local file.
+
+The dashboard shows Ministry of Finance figures for non-resident transactions in domestic equity and investment fund shares reported by designated institutions. It does not represent exchange-wide turnover or daily price changes. The dashboard includes coverage, attribution, publication time and snapshot verification time.
+
+Download the weekly CSV from the [official publication page](https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/data.htm) outside the repository. Confirm its latest period against the [official release schedule](https://www.mof.go.jp/english/policy/international_policy/reference/itn_transactions_in_securities/schedule.htm). Run the builder with verified times and keep the previous JSON in place for revision tracking. The command in the [Japanese README](README.md) shows the timestamps for the initial snapshot. Run `node --test tests/core.test.js` for regression tests.
+
+CSV imports are limited to 12 files, 12 MB and 50,000 rows combined, with a 25,000-row limit per file. Duplicates are matched by observation, venue and instrument code. Yen amounts outside the safe integer range are flagged, and oversized totals are excluded from display.
+
+## CSV analysis tool
 
 An offline browser tool for analyzing Japanese equities from CSV files on macOS. It uses no accounts, paid services, or external APIs. Imported data stays in the tab's memory and is cleared on reload.
 
@@ -38,7 +48,7 @@ A native SBI turnover ranking export confirmed UTF-8 encoding, three adjacent �
 ## Multiple rankings and import diagnostics
 
 - Files with identical dates and observation times are combined. Files from the same date with no time share their own group. Undated files remain separate.
-- For a duplicate security code in one observation, the first confirmed file supplies the entire row. The comparison panel shows unique additions, duplicates and differing rows. The same code can appear in separate observations.
+- For a duplicate security code at the same venue and observation, the first confirmed file supplies the entire row. The comparison panel shows unique additions, duplicates and differing rows. The same code can appear in separate observations.
 - Import diagnostics identify the file, CSV row, security code, column and raw value for missing and invalid numeric cells. Diagnostic counts include source rows before deduplication.
 - Amounts are displayed in hundreds of millions of yen, and sector shares are displayed as percentages, both with two decimals. Rounding is applied to the display.
 
@@ -61,6 +71,6 @@ Article 6 of the HYPER SBI 2 rules restricts providing information to third part
 
 ## Static hosting
 
-After release approval, the GitHub Free public repository can contain these files: `index.html`, `style.css`, `market.js`, `app.js`, `.nojekyll`, `.gitignore`, `README.md`, and `README.en.md`. Select the publishing branch and its root in Pages settings. No build, server, or API is required. Keep real CSV files, charts or summaries derived from restricted data, credentials, personal information, and investment strategies out of the repository. CSV processing runs in the browser and does not send CSV data to GitHub.
+The previous v1.0 public file list was: `index.html`, `style.css`, `market.js`, `app.js`, `.nojekyll`, `.gitignore`, `README.md`, and `README.en.md`. Select the publishing branch and its root in Pages settings. No build, server, or API is required. Keep real CSV files, charts or summaries derived from restricted data, credentials, personal information, and investment strategies out of the repository. CSV processing runs in the browser and does not send CSV data to GitHub.
 
 - [Configure a GitHub Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)

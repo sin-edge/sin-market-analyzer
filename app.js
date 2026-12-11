@@ -13,7 +13,29 @@ const yen = v => v == null ? '—' : two.format(v / 1e8) + '億円';
 const metric = (field, value) => field === 'value' || field === 'cap' ? yen(value) :
   ['change','ratio'].includes(field) ? pct(value) : num(value);
 const pageSize = 25;
-let source, dataset, pending = [], committed = [], staged = [], loadId = 0, page = 0, sort = 'value', direction = -1;
+const maxFiles = 12;
+const maxBytes = 12 * 1024 * 1024;
+const maxRows = 50000;
+
+function inspectInWorker(bytes) {
+  if (location.protocol === 'file:' || typeof Worker !== 'function') {
+    return Promise.resolve(Market.inspect(Market.decode(bytes)));
+  }
+  return new Promise((resolve,reject) => {
+    const worker = new Worker('csv-worker.js');
+    worker.onmessage = ({data}) => {
+      worker.terminate();
+      if (data.error) reject(Error(data.error));
+      else resolve(data.source);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      reject(Error('CSVの処理を開始できませんでした。ページを再読み込みしてください。'));
+    };
+    worker.postMessage(bytes,[bytes]);
+  });
+}
+let source, dataset, cachedStats, pending = [], committed = [], staged = [], loadId = 0, page = 0, sort = 'value', direction = -1;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -93,12 +115,19 @@ $('file').addEventListener('change', async event => {
   const id = ++loadId;
   $('mapping').hidden = true;
   try {
+    const previousBytes = committed.reduce((sum,file)=>sum+file.bytes,0);
+    const previousRows = committed.reduce((sum,file)=>sum+file.rows.length,0);
+    if (committed.length + files.length > maxFiles || previousBytes + files.reduce((sum,file)=>sum+file.size,0) > maxBytes) {
+      throw Error('CSVは合計12ファイル・12 MBまでです。不要な観測を消去してから追加してください。');
+    }
     const batch = [];
+    let rowCount = previousRows;
     for (const file of files) {
       try {
-        if (file.size > 12 * 1024 * 1024) throw Error('12 MB以下のCSVをご指定ください。');
-        const parsed = Market.inspect(Market.decode(await file.arrayBuffer()));
-        batch.push({...parsed, fileName:file.name});
+        const parsed = await inspectInWorker(await file.arrayBuffer());
+        rowCount += parsed.body.length;
+        if (rowCount > maxRows) throw Error('取り込めるCSVは合計50,000行までです。');
+        batch.push({...parsed, bytes:file.size, fileName:file.name});
       } catch (error) {
         throw Error(`${file.name}｜${error.message}`);
       }
@@ -130,7 +159,7 @@ $('import-form').addEventListener('submit', event => {
       history, code:$('history-code').value, date:$('snapshot-date').value,
       value:+form.get('value-unit'), cap:+form.get('cap-unit')
     });
-    staged.push({...result, name:source.fileName, time:$('snapshot-time').value, history,
+    staged.push({...result, bytes:source.bytes, name:source.fileName, time:$('snapshot-time').value, history,
       shareable:!history && !source.sbi && $('share-permission').checked});
     pending.shift();
     if (pending.length) {
@@ -195,6 +224,7 @@ $('demo').addEventListener('click', () => {
 
 function setDataset(next) {
   dataset = next;
+  cachedStats = Market.analyze(next?.rows || [], null);
   page = 0;
   sort = next?.history ? 'date' : 'value';
   direction = -1;
@@ -219,8 +249,7 @@ function renderSources() {
   list.replaceChildren();
   const summary = element('ul', null, 'report-list');
   for (const group of observationGroups) {
-    const stats = Market.analyze(group.rows, null);
-    summary.append(element('li', `${observationLabel(group)}｜${group.files.length} ファイル・${group.rows.length} 銘柄｜売買代金 ${yen(stats.total)}`));
+    summary.append(element('li', `${observationLabel(group)}｜${group.files.length} ファイル・${group.rows.length} 行`));
   }
   const breakdown = element('ul', null, 'report-list');
   for (const file of dataset.sourceStats) {
@@ -236,11 +265,11 @@ function renderDiagnostics() {
   const skipped = dataset?.skipped || 0;
   $('diagnostics').hidden = !issues.length && !skipped;
   const invalid = issues.filter(issue => issue.kind === 'invalid').length;
-  $('diagnostic-summary').textContent = `取り込み診断｜欠損 ${issues.length - invalid} セル・不正数値 ${invalid} セル・除外 ${skipped} 行`;
+  $('diagnostic-summary').textContent = `取り込み診断｜欠損 ${issues.length - invalid} セル・不正数値 ${invalid} セル・除外 ${skipped} 行${issues.length > 200 ? '（先頭200セルを表示）' : ''}`;
   const body = $('diagnostic-rows');
   body.replaceChildren();
   const fragment = document.createDocumentFragment();
-  for (const issue of issues) {
+  for (const issue of issues.slice(0,200)) {
     const row = element('tr');
     for (const value of [issue.file, issue.row, [issue.code, issue.market].filter(Boolean).join('・'),
       issue.column, issue.raw || '（空欄）', issue.kind === 'missing' ? '欠損' : '不正数値']) {
@@ -256,7 +285,8 @@ function render() {
   const history = dataset?.history;
   const demo = dataset?.demo;
   const benchmark = history ? null : Market.number($('benchmark').value);
-  const stats = Market.analyze(rows, benchmark);
+  cachedStats ??= Market.analyze(rows, null);
+  const stats = {...cachedStats, contrarians:Market.againstMarket(rows,benchmark)};
   const known = rows.filter(row => row.change !== null);
   const gains = known.filter(row => row.change > 0).length;
   const latest = rows.at(-1)?.date;
@@ -268,10 +298,11 @@ function render() {
   $('source-tag').textContent = dataset ? scope : '未読み込み';
   $('coverage').textContent = dataset && !history ? `読み込んだCSV内の集計｜${dataset.files?.length || 1} ファイル` : '';
   $('session-date').textContent = dataset ? context : '対象日 —';
-  $('count').textContent = dataset ? num(rows.length) + (history ? ' 期' : ' 銘柄') : '—';
-  $('count-note').textContent = history ? '銘柄コード ' + rows[0].code : 'CSV内の銘柄数';
+  const count = history ? rows.length : new Set(rows.map(row => row.code)).size;
+  $('count').textContent = dataset ? num(count) + (history ? ' 期' : ' 銘柄') : '—';
+  $('count-note').textContent = history ? '銘柄コード ' + rows[0].code : dataset ? `CSV内の銘柄数｜${num(rows.length)} 市場別行` : 'CSV内の銘柄数';
   $('turnover').textContent = yen(stats.total);
-  $('turnover-note').textContent = dataset ? `売買代金あり ${stats.covered} / ${rows.length} 行` : '売買代金のある行を集計';
+  $('turnover-note').textContent = dataset ? stats.overflow ? '集計可能な金額の上限を超えました' : `売買代金あり ${stats.covered} / ${rows.length} 行` : '売買代金のある行を集計';
   $('breadth').textContent = known.length ? pct(100 * gains / known.length) : '—';
   $('breadth-note').textContent = dataset ? `上昇 ${gains} / 騰落率あり ${known.length} 行` : '騰落率が判明した行に占める割合';
   $('contrarian').textContent = dataset && benchmark < 0 && known.length ? num(stats.contrarians.length) + ' 銘柄' : '—';
@@ -304,7 +335,7 @@ function render() {
   }
   const shareable = demo || dataset?.files?.every(file => file.shareable);
   renderChart(rows, stats.groups, history, dataset ?
-    `${demo ? '架空デモ / ' : ''}${context}${history ? '' : ` / 取込CSV内 ${rows.length}銘柄`}` : '', dataset && !shareable);
+    `${demo ? '架空デモ / ' : ''}${context}${history ? '' : ` / 取込CSV内 ${count}銘柄`}` : '', dataset && !shareable);
   renderSectorChart(stats.groups, history);
   renderSources();
   renderDiagnostics();
@@ -317,13 +348,20 @@ function render() {
     demo ? '【架空デモ｜実際の市場データではありません】' : null,
     history ? `【${rows[0].code} 時系列】` : '【日本株｜売買動向】',
     context,
-    history ? `対象：${rows.length}期` : `対象：取込CSV内 ${rows.length}銘柄`,
+    history ? `対象：${rows.length}期` : `対象：取込CSV内 ${count}銘柄`,
     stats.total === null ? null : `売買代金：${yen(stats.total)}`,
     !history && top?.share != null ? `集中上位：${stats.groups.filter(g => g.value > 0).slice(0,2).map(g => `${g.name.slice(0,18)} ${pct(g.share)}`).join('、')}` : null,
     benchmark < 0 && known.length ? `逆行高：${stats.contrarians.length}銘柄（指数 ${pct(benchmark,true)}）` : null,
     stats.anomalies.size ? `異常値：${stats.anomalies.size}件` : null
   ].filter(Boolean).join('\n') : '';
   $('copy').disabled = !shareable;
+}
+
+function renderRows() {
+  const rows=dataset?.rows || [];
+  const history=dataset?.history;
+  const benchmark=history ? null : Market.number($('benchmark').value);
+  renderTable(rows,{...cachedStats,contrarians:Market.againstMarket(rows,benchmark)},history);
 }
 
 function renderTable(rows, stats, history) {
@@ -345,7 +383,7 @@ function renderTable(rows, stats, history) {
     button.type = 'button';
     button.addEventListener('click', () => {
       direction = sort === key ? -direction : typeof rows.find(row => row[key] != null)?.[key] === 'number' ? -1 : 1;
-      sort = key; page = 0; render();
+      sort = key; page = 0; renderRows();
       $('headers').querySelectorAll('button')[specs.findIndex(([field]) => field === key)]?.focus();
     });
     th.append(button); headings.append(th);
@@ -515,13 +553,13 @@ function renderSectorChart(groups, history) {
   }
 }
 
-$('mobile-sort').addEventListener('change', event => {sort = event.target.value; page = 0; render();});
-$('mobile-direction').addEventListener('click', () => {direction *= -1; page = 0; render();});
+$('mobile-sort').addEventListener('change', event => {sort = event.target.value; page = 0; renderRows();});
+$('mobile-direction').addEventListener('click', () => {direction *= -1; page = 0; renderRows();});
 $('benchmark').addEventListener('input', () => {page = 0; render();});
-$('search').addEventListener('input', () => {page = 0; render();});
-$('filter').addEventListener('change', () => {page = 0; render();});
-$('prev').addEventListener('click', () => {page--; render();});
-$('next').addEventListener('click', () => {page++; render();});
+$('search').addEventListener('input', () => {page = 0; renderRows();});
+$('filter').addEventListener('change', () => {page = 0; renderRows();});
+$('prev').addEventListener('click', () => {page--; renderRows();});
+$('next').addEventListener('click', () => {page++; renderRows();});
 $('png').addEventListener('click', () => {
   const name = dataset.demo ? 'sin-market-demo.png' : 'sin-market-chart.png';
   $('chart').toBlob(blob => {

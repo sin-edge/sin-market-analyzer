@@ -88,6 +88,7 @@ const Market = (() => {
     });
     const headerIndex = Math.max(0, index);
     const headers = rows[headerIndex];
+    if (rows.length > 25001) throw Error('1ファイルの上限は25,000行です。');
     if (!headers || rows.length <= headerIndex + 1) throw Error('ヘッダーと1件以上のデータが必要です。');
     const map = auto(headers);
     const body = rows.slice(headerIndex + 1);
@@ -108,7 +109,21 @@ const Market = (() => {
     const s = clean(value).replace(/^([▲△▼])/u, sign => sign === '△' ? '+' : '-').replace(/−/g, '-').replace(/\s*%$/, '');
     if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s)) return null;
     const result = Number(s.replace(/,/g, ''));
-    return Number.isFinite(result) ? result : null;
+    return Number.isFinite(result) && Math.abs(result) <= Number.MAX_SAFE_INTEGER ? result : null;
+  }
+
+  function scaledInteger(value, factor) {
+    const input = clean(value).replace(/−/g, '-');
+    if (input.length > 32 || !/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(input)) return null;
+    const [whole, fraction = ''] = input.replace(/^[+-]/, '').replace(/,/g, '').split('.');
+    const divisor = 10n ** BigInt(fraction.length);
+    const scaled = BigInt(whole + fraction) * BigInt(factor);
+    if (scaled % divisor !== 0n || scaled / divisor > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    return (input.startsWith('-') ? -1 : 1) * Number(scaled / divisor);
+  }
+
+  function instrumentKey(row) {
+    return JSON.stringify([row.market || '',row.code]);
   }
 
   function moneyUnit(header) {
@@ -153,15 +168,15 @@ const Market = (() => {
         skipped++;
         continue;
       }
-      const id = options.history ? date : code;
-      if (seen.has(id)) throw Error(`重複データがあります（${id}）。市場・対象期間を揃えてください。`);
+      const id = options.history ? date : instrumentKey({code,market:get('market')});
+      if (seen.has(id)) throw Error(`同じ市場に重複データがあります（${options.history ? date : code}）。市場・対象期間を揃えてください。`);
       seen.add(id);
       const sector = get('sector');
       const entry = {code, date, name: get('name') || combined?.[2] || code,
         market: get('market'), sector: blank(sector) ? '業種不明' : sector};
       for (const field of ['value', 'cap', 'change', 'volume', 'close', 'open', 'high', 'low']) {
-        const parsed = number(get(field));
-        const amount = parsed === null ? null : parsed * (options[field] || 1);
+        const amount = ['value','cap','volume'].includes(field)
+          ? scaledInteger(get(field),options[field] || 1) : number(get(field));
         entry[field] = amount !== null && Number.isFinite(amount) && (field === 'change' || amount >= 0) ? amount : null;
         if (map[field] >= 0 && entry[field] === null) {
           const raw = row[map[field]];
@@ -203,13 +218,14 @@ const Market = (() => {
       for (const file of group.files) {
         let added = 0;
         for (const row of file.rows) {
-          const first = unique.get(row.code);
+          const id = instrumentKey(row);
+          const first = unique.get(id);
           if (!first) {
-            unique.set(row.code, row);
+            unique.set(id, row);
             added++;
           } else {
             duplicates++;
-            if (compareFields.some(field => first[field] !== row[field])) conflicts.add(row.code);
+            if (compareFields.some(field => first[field] !== row[field])) conflicts.add([row.market,row.code].filter(Boolean).join(' '));
           }
         }
         sourceStats.push({name:file.name, count:file.rows.length, added, duplicates:file.rows.length - added});
@@ -226,15 +242,19 @@ const Market = (() => {
 
   function analyze(rows, benchmark) {
     const sectors = new Map();
-    let total = 0, covered = 0;
+    let exact = 0n, covered = 0;
     for (const row of rows) {
       if (row.value === null) continue;
       covered++;
-      total += row.value;
-      sectors.set(row.sector, (sectors.get(row.sector) ?? 0) + row.value);
+      const amount = BigInt(row.value);
+      exact += amount;
+      sectors.set(row.sector, (sectors.get(row.sector) ?? 0n) + amount);
     }
-    const groups = [...sectors].map(([name, value]) => ({name, value, share: total ? 100 * value / total : null}))
-      .sort((a,b) => b.value - a.value);
+    const overflow = exact > BigInt(Number.MAX_SAFE_INTEGER);
+    const total = overflow || !covered ? null : Number(exact);
+    const groups = overflow ? [] : [...sectors].map(([name, value]) => ({
+      name, value:Number(value), share:total ? 100 * Number(value) / total : null
+    })).sort((a,b) => b.value - a.value);
     const anomalies = new Map(), criteria = [];
     for (const [field,label] of [['change','騰落率'], ['value','売買代金'], ['volume','出来高'], ['ratio','時価総額比']]) {
       const values = rows.map(row => row[field]).filter(value => value !== null);
@@ -252,12 +272,16 @@ const Market = (() => {
         }
       }
     }
-    const contrarians = benchmark < 0 && benchmark !== null
-      ? rows.filter(row => row.change > 0).sort((a,b) => b.change-a.change) : [];
-    return {groups, total: covered ? total : null, covered, anomalies, criteria, contrarians};
+    const contrarians = againstMarket(rows, benchmark);
+    return {groups, total, overflow, covered, anomalies, criteria, contrarians};
   }
 
-  return {decode, parse, inspect, importRows, analyze, moneyUnit, number, filenameDate, observations};
+  function againstMarket(rows, benchmark) {
+    return benchmark < 0
+      ? rows.filter(row => row.change > 0).sort((a,b) => b.change-a.change) : [];
+  }
+
+  return {againstMarket, decode, parse, inspect, importRows, analyze, moneyUnit, number, filenameDate, observations};
 })();
 
 if (typeof module !== 'undefined') module.exports = Market;

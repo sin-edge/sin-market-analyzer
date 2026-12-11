@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; worker-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>CSV分析 | SIN Market Analyzer</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="market.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top"><div class="shell top-inner">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>SIN<span class="brand-sub">Market Analyzer</span></div>
+  <nav aria-label="画面内の移動"><a href="#guide">使い方</a><a href="#stocks">銘柄</a><a href="#share">投稿</a></nav>
+  <a class="local" href="index.html">投資フロー週報へ</a>
+</div></header>
+<main class="shell">
+  <section id="overview" class="intro">
+    <div><p class="eyebrow">JAPAN EQUITIES</p><h1>日本株市場分析</h1><p class="subtitle">売買代金の集中先と、地合いに逆らう銘柄を見つける。</p></div>
+    <div class="actions"><button type="button" id="demo" class="secondary">架空デモを表示</button><label class="primary" for="file"><span aria-hidden="true">↑</span> CSVを読み込む</label><input id="file" type="file" multiple accept=".csv,text/csv" class="file-input"></div>
+  </section>
+  <noscript><p class="message">CSVを分析するにはブラウザのJavaScriptを有効にしてください。</p></noscript>
+  <details id="guide" class="panel guide">
+    <summary>はじめての方へ · 使い方</summary>
+    <ol>
+      <li>CSVが手元にない場合は「架空デモを表示」で画面を試せます。</li>
+      <li>「CSVを読み込む」から手元のファイルを選びます。検出した列・金額の単位・対象日を確認し、必要に応じて観測時刻（日本時間）を入力します。複数ファイルは1件ずつ設定します。</li>
+      <li>「分析を表示」を選ぶと、CSVに含まれる銘柄の売買代金、業種別構成比、異常値を確認できます。逆行高を見るには、同じ市場・観測時刻の指数騰落率を入力します。</li>
+      <li>時系列CSVは、HYPER SBI 2のチャートから「時系列」→「照会」→「CSVエクスポート」で取得し、1銘柄分ずつ取り込みます。</li>
+    </ol>
+    <p class="note">CSVはブラウザ内で処理し、再読み込みで消去します。取り込み前に<a href="#data-policy">市場データの利用範囲</a>をご確認ください。</p>
+  </details>
+  <p id="message" class="message" role="status">CSVを読み込むと分析を開始できます。ファイルはブラウザ内で処理します。</p>
+  <section id="mapping" class="panel mapping" hidden aria-labelledby="mapping-title">
+    <h2 id="mapping-title">取り込み設定</h2>
+    <p id="file-info"></p>
+    <form id="import-form">
+      <div class="controls">
+        <label>データ形式<select id="mode"><option value="snapshot">市場一覧</option><option value="history">単一銘柄の時系列</option></select></label>
+        <label id="date-wrap">対象日（任意）<input type="date" id="snapshot-date"></label>
+        <label id="time-wrap">観測時刻（JST・任意）<input type="time" id="snapshot-time"></label>
+        <label id="code-wrap" hidden>銘柄コード<input id="history-code" maxlength="4" placeholder="4文字"></label>
+      </div>
+      <div id="fields" class="controls"></div>
+      <label id="share-permission-wrap" class="share-permission" hidden><input id="share-permission" type="checkbox"> このデータと集計結果を第三者に公開できる権利を確認済み</label>
+      <button class="primary" type="submit" id="confirm-import">分析を表示</button>
+      <button class="secondary" type="button" id="cancel-import">取り込みを中止</button>
+    </form>
+  </section>
+  <section id="sources" class="panel mapping" hidden aria-labelledby="sources-title">
+    <div class="panel-heading"><h2 id="sources-title">ランキングCSVの比較</h2><button id="clear" class="secondary compact" type="button">すべて消去</button></div>
+    <div class="controls"><label>表示する観測<select id="observation"></select></label></div>
+    <p class="note">同じ日・時刻は統合し、同じ市場・銘柄コードの重複は先に取り込んだ行を採用します。市場が不明な行は市場不明の範囲で比較します。時刻未設定のCSVは同日の未設定グループにまとまります。</p>
+    <details id="source-details"><summary>観測別集計とファイル別内訳</summary><div id="source-list"></div></details>
+  </section>
+  <div class="context"><div><span id="source-tag" class="tag">未読み込み</span><span id="coverage"></span></div><span id="session-date">対象日 —</span></div>
+  <section class="metrics" aria-label="主要指標">
+    <article><h2>分析対象</h2><strong id="count">—</strong><p id="count-note">CSV内の銘柄数</p></article>
+    <article><h2>売買代金合計</h2><strong id="turnover">—</strong><p id="turnover-note">売買代金のある行を集計</p></article>
+    <article><h2>上昇比率</h2><strong id="breadth">—</strong><p id="breadth-note">騰落率が判明した行に占める割合</p></article>
+    <article><h2>逆行高銘柄</h2><strong id="contrarian">—</strong><p id="contrarian-note">指数騰落率がマイナスのときに抽出</p></article>
+  </section>
+  <div class="charts">
+    <section class="panel chart">
+      <div class="panel-heading"><div><p class="eyebrow">MARKET CONCENTRATION</p><h2 id="chart-title">業種別の売買代金</h2></div><button id="png" type="button" class="secondary compact" disabled>PNG保存</button></div>
+      <canvas id="chart" width="1000" height="450" aria-label="業種別売買代金グラフ" role="img"></canvas>
+      <div id="mobile-chart" class="sector-chart" hidden></div>
+      <p id="chart-note" class="note">構成比の分母は取り込み範囲内の売買代金です。</p>
+      <details id="sector-details" hidden><summary>すべての業種を表示</summary><div class="table-scroll"><table><thead><tr><th scope="col">業種</th><th scope="col">売買代金</th><th scope="col">構成比</th></tr></thead><tbody id="sector-rows"></tbody></table></div></details>
+    </section>
+    <section class="panel signals">
+      <p class="eyebrow">MARKET SIGNALS</p><h2>シグナル</h2>
+      <div class="benchmark">
+        <label for="benchmark">指数騰落率（%）</label>
+        <div class="benchmark-input"><input id="benchmark" type="number" step="any" placeholder="例：-0.8"><span>%</span></div>
+        <p class="note">同じ日・市場の指数との比較に使います。</p>
+      </div>
+      <div id="signal-list" class="signal-list"></div>
+      <details id="criteria" hidden><summary>異常値の判定根拠</summary>
+        <p class="note">修正Z = 0.67448975 × (値 − 中央値) ÷ MAD。MADは中央値からの絶対偏差の中央値です。有効値5件以上かつMADが正の場合、|Z| ≥ 3.5で検出します。</p>
+        <ul id="criteria-list" class="criteria-list"></ul>
+      </details>
+    </section>
+  </div>
+  <section id="stocks" class="panel stocks">
+    <div class="panel-heading stocks-heading"><div><p class="eyebrow">MARKET DATA</p><h2 id="table-title">銘柄一覧</h2></div>
+      <div class="controls"><input type="search" id="search" aria-label="銘柄コード・名称・業種を検索" placeholder="コード・銘柄名・業種"><select id="filter" aria-label="銘柄の絞り込み"><option value="all">すべて</option><option value="anomalies">異常値あり</option><option value="contrarians">逆行高</option></select></div>
+    </div>
+    <div id="mobile-sort-wrap" class="controls mobile-sort"><label>並べ替え<select id="mobile-sort"></select></label><button class="secondary compact" type="button" id="mobile-direction"></button></div>
+    <div class="table-scroll"><table class="stock-table"><thead><tr id="headers"></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="pager"><button id="prev" class="secondary compact" type="button">前へ</button><span id="page-info"></span><button id="next" class="secondary compact" type="button">次へ</button></div>
+  </section>
+  <section id="diagnostics" class="panel mapping" hidden>
+    <details><summary id="diagnostic-summary">取り込み診断</summary>
+      <p class="note">元のCSVに記録された値です。欠損・不正な数値はゼロ補完せず、その指標の集計から除外します。</p>
+      <div class="table-scroll"><table><thead><tr><th>ファイル</th><th>CSV行</th><th>コード・市場</th><th>列</th><th>元の値</th><th>区分</th></tr></thead><tbody id="diagnostic-rows"></tbody></table></div>
+    </details>
+  </section>
+  <section id="share" class="panel share">
+    <div class="panel-heading"><div><p class="eyebrow">SHARE</p><h2>X投稿用テキスト</h2></div><button id="copy" type="button" class="secondary" disabled>コピー</button></div>
+    <textarea id="post" rows="4" readonly placeholder="CSVを分析すると投稿用テキストが表示されます。" aria-label="X投稿用テキスト"></textarea>
+    <p id="share-note" class="note">投稿文は架空デモと公開権限を確認したデータで利用できます。</p>
+    <p id="copy-status" class="note" role="status"></p>
+  </section>
+  <section class="panel guide policy" id="data-policy">
+    <h2>市場データの利用範囲</h2>
+    <p>HYPER SBI 2のデータはご自身の投資資料として利用してください。SBI証券の利用規程第6条は、取得情報の第三者提供や、第三者への提供を目的とする加工・再利用を禁止しています。本アプリでのCSV分析やPNG保存は手元での閲覧用です。SBI由来のデータで作ったPNGや集計結果は公開しないでください。</p>
+    <p>JPXサイトの掲載データにも二次利用・再配信の制限があります。ほかの出所のデータを公開する場合は、元データと加工結果の両方について提供元の条件を確認してください。</p>
+    <p class="note"><a href="https://search.sbisec.co.jp/v2/popwin/info/account/pop6040_het2_riyou.html">SBI証券「HYPER SBI 2」利用規程</a> · <a href="https://www.jpx.co.jp/term-of-use/">JPXサイト利用条件</a></p>
+  </section>
+</main>
+<footer class="shell">SIN Market Analyzer <span>CSVベースの日本株分析</span></footer>
+</body>
+</html>
