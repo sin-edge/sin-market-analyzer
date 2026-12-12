@@ -268,6 +268,7 @@ function renderDiagnostics() {
 function render() {
   const rows = dataset?.rows || [];
   const history = dataset?.history;
+  const sample = dataset?.sample;
   const benchmark = history ? null : Market.number($('benchmark').value);
   cachedStats ??= Market.analyze(rows, null);
   const stats = {...cachedStats, contrarians:Market.againstMarket(rows,benchmark)};
@@ -281,8 +282,8 @@ function render() {
   const count = history ? rows.length : new Set(rows.map(row => row.code)).size;
   const markets = [...new Set(rows.map(row=>row.market).filter(Boolean))];
   const market = markets.length===1 && rows.every(row=>row.market) ? (markets[0]==='東P' ? '東証プライム' : markets[0]) : '';
-  const context = history ? date : dataset ? observationLabel({date, time}) : date || '対象日未指定';
-  const scope = history ? '時系列CSV' : dataset?.files?.length > 1 ? '複数CSVの統合範囲' :
+  const context = sample ? '架空のサンプル' : history ? date : dataset ? observationLabel({date, time}) : date || '対象日未指定';
+  const scope = sample ? '架空のサンプル' : history ? '時系列CSV' : dataset?.files?.length > 1 ? '複数CSVの統合範囲' :
     sameRanking ? `${sameRanking==='ticks'?'ティック回数':'売買代金'}上位${count}銘柄（取込CSV）` : '取り込みCSV';
   $('jump-to-stocks').hidden = !dataset;
   $('tick-comparison').hidden = history || !stats.tickCount;
@@ -294,10 +295,11 @@ function render() {
     return item;
   }));
   $('source-tag').textContent = dataset ? scope : '未読み込み';
-  $('coverage').textContent = dataset && !history ? [market,`読み込んだCSV内の集計・${dataset.files?.length || 1}ファイル`].filter(Boolean).join(' ｜ ') : '';
-  $('session-date').textContent = dataset ? (history ? context : '観測 '+context) : '対象日 —';
+  $('source-tag').classList.toggle('demo', !!sample);
+  $('coverage').textContent = sample ? '架空7銘柄の集計' : dataset && !history ? [market,`読み込んだCSV内の集計・${dataset.files?.length || 1}ファイル`].filter(Boolean).join(' ｜ ') : '';
+  $('session-date').textContent = sample ? '架空データ・観測日なし' : dataset ? (history ? context : '観測 '+context) : '対象日 —';
   $('count').textContent = dataset ? num(count) + (history ? ' 期' : ' 銘柄') : '—';
-  $('count-note').textContent = history ? '銘柄コード ' + rows[0].code : dataset ? `CSV内の銘柄数｜${num(rows.length)} 市場別行` : 'CSV内の銘柄数';
+  $('count-note').textContent = history ? '銘柄コード ' + rows[0].code : sample ? '架空の銘柄数' : dataset ? `CSV内の銘柄数｜${num(rows.length)} 市場別行` : 'CSV内の銘柄数';
   $('turnover').textContent = yen(stats.total);
   $('turnover-note').textContent = dataset ? stats.overflow ? '集計可能な金額の上限を超えました' : `売買代金あり ${stats.covered} / ${rows.length} 行` : '売買代金のある行を集計';
   $('breadth').textContent = known.length ? pct(100 * gains / known.length) : '—';
@@ -585,4 +587,19 @@ $('copy').addEventListener('click', async () => {
     $('copy-status').textContent = 'テキストを選択しました。⌘Cでコピーできます。';
   }
 });
-render();
+if (new URLSearchParams(location.search).get('sample') === '1') {
+  const sample = Market.inspect(`銘柄コード,銘柄名,業種,売買代金(億円),騰落率
+ZZZ1,サンプル電機A,電気機器,35,1.8
+ZZZ2,サンプル電機B,電気機器,25,-1.4
+ZZZ3,サンプル機械C,機械,15,0.8
+ZZZ4,サンプル小売D,小売業,10,-4.0
+ZZZ5,サンプル通信E,情報・通信業,7,-2.1
+ZZZ6,サンプル食品F,食料品,5,-0.5
+ZZZ7,サンプル化学G,化学,3,-3.7`);
+  setDataset({...Market.importRows(sample, sample.map, {value: 1e8}), sample: true});
+  $('benchmark').value = '-3';
+  render();
+  notice('架空の7銘柄を表示しています。実際の市場データではありません。CSVを読み込むと、その結果に切り替わります。');
+} else {
+  render();
+}
